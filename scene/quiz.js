@@ -145,6 +145,8 @@ const qzRef=()=>qLane('vocal')?'vocal':qLane('orig')?'orig':'inst';
 const qzBack=()=>qLane('inst')?'inst':'orig';
 const qzOrig=()=>qLane('orig')?(qLane('vocal')?['orig','vocal']:['orig']):[qzBack(),qzRef()];/* 原曲裡人聲常被伴奏蓋住：有人聲軌就疊上去 */
 function qzHear(ids){S.lanes.forEach(l=>{l.solo=false;l.mute=!ids.includes(l.id)});sGains();sDraw()}
+// 原唱→伴奏換軌時用淡入淡出（0.15 秒），不然會聽到一個斷點
+function qzHearFade(ids,d=.15){const c=S.ctx,old={};S.lanes.forEach(l=>{const g=S.gains[l.id];if(g)old[l.id]=g.gain.value});qzHear(ids);if(!c)return;const t=c.currentTime;S.lanes.forEach(l=>{const g=S.gains[l.id];if(!g||!(l.id in old))return;const v=g.gain.value;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(old[l.id],t);g.gain.linearRampToValueAtTime(v,t+d)})}
 function qzHas(a,b){return sCover().some(c=>c.a<b-.2&&c.b>a+.2)}
 function qzHint(t){if(Q){Q.tip=t;const e=document.querySelector('#s-quiz .qz-tipbar');if(e){e.textContent=t;e.hidden=!t}clearTimeout(Q.tipT);Q.tipT=setTimeout(()=>{if(Q){Q.tip='';const e2=document.querySelector('#s-quiz .qz-tipbar');if(e2)e2.hidden=true}},6000)}else try{sHint(t)}catch(e){}}
 // ---------- 開關、播放 ----------
@@ -319,7 +321,7 @@ function qzTdel(){qzCutDraw();{const d=document.getElementById('studio');let u=d
   const ln=d.querySelector('.s-lane.me');if(ln){const r=ln.getBoundingClientRect();b.style.top=(r.top+8)+'px'}b.hidden=false}
 // 錄音室每一格畫面會叫這個：腦內唱的消音、亮目前這一句；p<0＝播完了
 function qzTick(p){
-  if(Q&&Q.swAt!=null&&(S.recd||Q.act==='lplayv')&&p>=Q.swAt-.05){Q.swAt=null;qzHear([qLane('inst')?'inst':qzBack()])}
+  if(Q&&Q.swAt!=null&&(S.recd||Q.act==='lplayv')&&p>=Q.swAt-.05){Q.swAt=null;qzHearFade([qLane('inst')?'inst':qzBack()])}
   if(!Q||Q.sum)return;const el=document.getElementById('s-quiz');if(!el)return;
   if(p<0){el.classList.remove('hush');Q.mute=null;if(Q.seq&&Q.seq.length&&Q.act){setTimeout(()=>{if(Q&&Q.seq)qzNext()},350);return}
     if(Q.lastRun){const f=Q.lastRun;Q.seq=null;setTimeout(()=>{if(Q&&Q.lastRun===f){f();Q.lastRun=f}},400);return}Q.seq=null;Q.act='';Q.who='';qzRender();return}
