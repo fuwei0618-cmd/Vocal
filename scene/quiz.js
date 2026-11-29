@@ -161,7 +161,7 @@ function qzClose(){document.getElementById('qz-plan')?.remove();
   if(!Q)return;qzSlowStop();if(S){if(S.recd)_qzRecStop(true);sStop();Q.prev.forEach(p=>{const l=S.lanes.find(x=>x.id===p.id);if(l){l.mute=p.mute;l.solo=p.solo}});sGains();S.stopAt=0}
   if(S)S.noBig=0;Q=null;const el=document.getElementById('s-quiz');if(el)el.remove();document.querySelector('#studio .qz-x')?.remove();const d=document.getElementById('studio');if(d)d.classList.remove('quiz');if(S)setTimeout(sLayout,50);qzTdel();
 }
-function qzFocus(){const q=Q.list[Q.i];if(!q)return;S.sel=qzRecRange(q);{const [x,y]=S.sel,k=takes.slice().sort((u,v)=>v.at-u.at).find(k=>k.start<y&&k.end>x);S.selTake=k?k.id:null}S.loop=false;S.pos=S.sel[0];sView0();sDraw()}
+function qzFocus(){const q=Q.list[Q.i];if(!q)return;S.sel=qzRecRange(q);if(q.cat==='lyr'&&q.l!=null){const w=qzSwPt(q);if(w<S.sel[1]-.3)S.sel=[w,S.sel[1]]}{const [x,y]=S.sel,k=takes.slice().sort((u,v)=>v.at-u.at).find(k=>k.start<y&&k.end>x);S.selTake=k?k.id:null}S.loop=false;S.pos=S.sel[0];sView0();sDraw()}
 function qzGo(j){if(S&&S.recd)return;Q.seq=null;sStop();Q.i=Math.max(0,Math.min(Q.list.length-1,j));Q.sum=false;Q.act='';Q.rev=false;Q.k=-2;qzSaveLast();qzFocus();qzRender()}
 
 // ---------- 音高提示：照她給的簡譜，一個字一個音（原調 Eb，跟著升降 Key）。預設收起來，免得太依賴 ----------
@@ -567,7 +567,7 @@ app.addEventListener('click',e=>{
   else if(a==='rec')qzRec(q);
   else if(a==='del'){const [x,y]=qzCut(q)||qzRecRange(q),k=takes.find(t=>t.id===S.selTake)||takes.slice().sort((u,v)=>v.at-u.at).find(k=>k.start<y&&k.end>x);if(!k||!confirm('刪掉這題最新的這次錄音？'))return;sStop();tkUndo.push({t:'del',k});takes=takes.filter(t=>t!==k);if(S.selTake===k.id)S.selTake=null;S.bufs.delete(k.id);saveTakes();qzSet(q.id,{rec:0});sDraw();qzRender();qzHint('刪掉了，按紅色的鍵再錄一次')}
   else if(a==='lplayv'||a==='lplayq'){const was=Q.act===a&&S.playing;qzPlayV(q,was,a)}
-  else if(a==='qsw'){const A=qzSwAll(),B=A[key]=A[key]||{},d=+t.dataset.d,v=d?Math.round(((B[q.l]||0)+d*.1)*10)/10:0;if(v)B[q.l]=v;else delete B[q.l];qzLS('scene-qsw',JSON.stringify(A));const la=Q.act==='lplayq'?'lplayq':'lplayv';sStop();Q.act='';qzPlayV(q,false,la);qzHint(v?`人聲提早 ${(-v).toFixed(1)} 秒關掉`.replace('提早 -','晚 '):'回到自動的切換點');return}
+  else if(a==='qsw'){const A=qzSwAll(),B=A[key]=A[key]||{},d=+t.dataset.d,v=d?Math.round(((B[q.l]||0)+d*.1)*10)/10:0;if(v)B[q.l]=v;else delete B[q.l];qzLS('scene-qsw',JSON.stringify(A));const la=Q.act==='lplayq'?'lplayq':'lplayv';sStop();Q.act='';qzFocus();qzPlayV(q,false,la);qzHint(v?`人聲提早 ${(-v).toFixed(1)} 秒關掉`.replace('提早 -','晚 '):'回到自動的切換點');return}
   else if(a==='lplay'){const [x,y]=qzLineRange(q.l),pv=getLines()[q.l-1],from=pv!=null&&pv<x&&x-pv<12?pv-.3:x-4;qzPlay('lplay',[qzBack()],from,y+.5)}
   else if(a==='rev'){Q.rev=!Q.rev;qzRender()}
   else if(a==='mprev'){const [x]=secRange(q.s);qzPlay('mprev',qzOrig(),q.s?x-6:0,x+.05)}
@@ -718,7 +718,9 @@ document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.c
 // 🎤 前一句有人聲帶：人聲在哪裡關掉，她可以自己往前往後調（存 scene-qsw {song:{行:秒}}，負的＝早一點）
 const qzSwAll=()=>{try{return JSON.parse(qzLS('scene-qsw')||'{}')||{}}catch(e){return {}}};
 const qzSwOff=l=>+((qzSwAll()[key]||{})[l]||0);
-function qzPlayV(q,was,a='lplayv'){const [x,y]=qzLineRange(q.l),pv=getLines()[q.l-1],from=pv!=null&&pv<x&&x-pv<12?pv-.3:x-4;Q.swAt=null;qzPlay(a,qzOrig(),from,y+.5);if(!was)Q.swAt=Math.max(from+.3,Math.min(x,qzOnset(x))+qzSwOff(q.l))}
+function qzPlayV(q,was,a='lplayv'){const [x,y]=qzLineRange(q.l),pv=getLines()[q.l-1],from=pv!=null&&pv<x&&x-pv<12?pv-.3:x-4;Q.swAt=null;qzPlay(a,qzOrig(),from,y+.5);if(!was)Q.swAt=Math.max(from+.3,qzSwPt(q))}
+// 換軌點＝這句真的開始唱的地方（qzOnset）＋她調的早晚；下面波形的亮色範圍也從這裡開始
+function qzSwPt(q){const x=qzLineRange(q.l)[0];return Math.min(x,qzOnset(x))+qzSwOff(q.l)}
 // ---------- ✍️ 記號筆試（試用版）：不用唱，憑記憶標出自己做過的記號、填出音高，再對答案 ----------
 function qzExData(q){const W=qzMkOf(q,q.cat==='lyr'?'pitch':null),L=qzText(q),PN=q.cat==='pitch'||q.cat==='exam'||q.cat==='lyr'?qzNotes(q):null,pw={},pa={};let pk=0;
   L.forEach((ln,li)=>[...ln].forEach((ch,ci)=>{if(/\s/.test(ch))return;const p=PN&&qzNorm(ch)?PN.w[pk++]:null;if(p)pa[li+':'+ci]=p[1];if(p&&W.pn[li+':'+ci]&&qzExLv()==='pitch')pw[li+':'+ci]=p[1]}));
