@@ -340,7 +340,7 @@ function qzWMig(){const A=qzWAll();if(A[key]&&A[key]._mig)return;const B=A[key]=
   try{[false,true].forEach(single=>days.forEach(d=>Object.entries(T[d]).forEach(([id,r])=>{const q=qzQ(id);if(q&&(q.l!=null)===single)put(id,r)})))}catch(e){}
   B._mig=1;qzLS(QWK,JSON.stringify(A))}
 // 這題看到的記號（key 換成題目裡的「第幾行:第幾個字」）
-function qzMkOf(q){const {c}=qzW(q.cat==='exam'?'pitch':q.cat),mk={},pn={},kz={};qzText(q).forEach((ln,li)=>{const g=qzGl(q,li);[...ln].forEach((_,ci)=>{const k=g+':'+ci;if(c.mk[k])mk[li+':'+ci]=c.mk[k];if(c.pn[k])pn[li+':'+ci]=1;if(c.kz[k])kz[li+':'+ci]=1})});return {mk,pn,kz}}
+function qzMkOf(q,cat){const {c}=qzW(cat||(q.cat==='exam'?'pitch':q.cat)),mk={},pn={},kz={};qzText(q).forEach((ln,li)=>{const g=qzGl(q,li);[...ln].forEach((_,ci)=>{const k=g+':'+ci;if(c.mk[k])mk[li+':'+ci]=c.mk[k];if(c.pn[k])pn[li+':'+ci]=1;if(c.kz[k])kz[li+':'+ci]=1})});return {mk,pn,kz}}
 function qzMkPut(q,lk,f){const [li,ci]=lk.split(':').map(Number),{A,c}=qzW(q.cat);f(c,qzGl(q,li)+':'+ci);Q.bank=null;qzLS(QWK,JSON.stringify(A))}
 const qzLineHasMk=(cat,g)=>{const {c}=qzW(cat),pre=g+':';return Object.keys(c.mk).some(k=>k.startsWith(pre))||Object.keys(c.kz||{}).some(k=>k.startsWith(pre))||Object.keys(c.pn).some(k=>k.startsWith(pre))};
 function qzMarksTxt(q,r0){const r0b=qzMkOf(q),r={mk:Object.assign({},r0b.mk)};Object.keys(r0b.kz).forEach(k=>{if(!r.mk[k])r.mk[k]='k'});const _u=0,L=qzText(q),MK=QMARKS[q.cat]||[],out=[];Object.keys(r.mk||{}).sort((x,y)=>{const [a,b]=x.split(':').map(Number),[c,d]=y.split(':').map(Number);return a-c||b-d}).forEach(k=>{
@@ -462,7 +462,8 @@ function qzRender(){
     steps=`<div class="qz-st"><b>1</b><button data-q="lplay" class="go${on('lplay')}">${on('lplay')?'⏹ 停':'▶ 放伴奏，輪到時唱出這句'}</button></div>
       <div class="qz-st"><b>2</b><button data-q="rev" class="${Q.rev?'on':''}">${Q.rev?'🙈 再遮起來':'👀 對答案'}</button><button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':'▶ 聽原唱這句'}</button></div>
       <div class="qz-st"><b>3</b><span>卡住、唱錯的字，在右邊點它</span></div>`;
-    right=`${pv?`<p class="qz-prev">上一句：${esc(pv)}</p>`:'<p class="qz-prev">這是第一句</p>'}<div class="qz-lyr one">${Q.rev||nm?qzChars(q,r):`<p class="qz-blank">${'＿'.repeat(len)}<small>${len} 個字</small></p>`}</div>
+    const pmN=Object.keys(qzMkOf(q,'pitch').mk).length+Object.keys(qzMkOf(q,'pitch').kz).length;
+    right=`${pv?`<p class="qz-prev">上一句：${esc(pv)}</p>`:'<p class="qz-prev">這是第一句</p>'}<div class="qz-lyt">${qzExBtn(q)}<button data-q="lyrpm" class="qz-mkt${Q.lyrPm?' on':''}"${pmN?'':' disabled'}>📌 音準記號${pmN?`（${pmN} 個字）`:'：還沒有'}・${Q.lyrPm?'顯示':'不顯示'}</button></div>${Q.rev&&Q.lyrPm?qzPmView(q):''}<div class="qz-lyr one">${Q.rev||nm?qzChars(q,r):`<p class="qz-blank">${'＿'.repeat(len)}<small>${len} 個字</small></p>`}</div>
       ${Q.rev||nm?`<p class="qz-leg">點字標記：<span class="x">✗ 卡住／唱錯</span> → 取消${nm?`　・已標 ${nm} 個字`:''}</p>`:''}`;
   }else if(q.cat==='beat'){
     const pv=q.l>0?A[q.l-1]:'';title+='<small>・自己進來</small>';tip='伴奏會從這句前幾秒開始放，妳要在對的那一拍自己開口。錄完用「輪流比」聽原唱和妳是不是同一刻開口。';
@@ -512,6 +513,7 @@ app.addEventListener('click',e=>{
     const x=Math.min(Q.lsel,li),y=Math.max(Q.lsel,li);Q.lsel=null;Q.lpick=x===y?{id:q.id,li:x}:null;const A=qzLineSpan(q,x),B=qzLineSpan(q,y);if(!A||!B){qzRender();return}
     sStop();Q.act='';Q.cut=[Math.max(0,A[0]-.15),B[1]];Q.cutQ=q.id;Q.boxing=false;qzCutGo();return}
   if(a==='exam'){qzExOpen(q);return}
+  if(a==='lyrpm'){Q.lyrPm=!Q.lyrPm;if(Q.lyrPm&&!Q.rev)qzHint('按「👀 對答案」之後才會顯示');qzRender();return}
   if(a==='wk'){Q.wk=t.dataset.k;qzRender();return}
   if(a==='wo'){Q.wo=t.dataset.v==='1';qzLS('scene-pquiz-wo',Q.wo?'1':'');qzRender();return}
   if(a==='songs'){sStop();location.href='../#songs';return}
@@ -709,7 +711,7 @@ document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.c
   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)},{passive:false});
 
 // ---------- ✍️ 記號筆試（試用版）：不用唱，憑記憶標出自己做過的記號、填出音高，再對答案 ----------
-function qzExData(q){const W=qzMkOf(q),L=qzText(q),PN=q.cat==='pitch'||q.cat==='exam'?qzNotes(q):null,pw={};let pk=0;
+function qzExData(q){const W=qzMkOf(q,q.cat==='lyr'?'pitch':null),L=qzText(q),PN=q.cat==='pitch'||q.cat==='exam'||q.cat==='lyr'?qzNotes(q):null,pw={};let pk=0;
   L.forEach((ln,li)=>[...ln].forEach((ch,ci)=>{if(/\s/.test(ch))return;const p=PN&&qzNorm(ch)?PN.w[pk++]:null;if(p&&W.pn[li+':'+ci]&&qzExLv()==='pitch')pw[li+':'+ci]=p[1]}));
   const lines=L.map((ln,li)=>li).filter(li=>[...L[li]].some((_,ci)=>{const k=li+':'+ci;return W.mk[k]||W.kz[k]||pw[k]}));return {W,L,pw,lines}}
 function qzExBtn(q){const n=qzExData(q).lines.length;return `<button data-q="exam" class="qz-mkt qz-exb"${n?'':' disabled'}>✍️ 記號筆試${n?`（${n} 句）`:''}</button>`}
@@ -719,7 +721,7 @@ function qzExClose(){Q.ex=null;document.getElementById('qz-ex')?.remove();if(Q&&
 const qzExKey=(li,ci)=>li+':'+ci;
 const qzExLv=()=>{const v=qzLS('scene-qexlv');return v==='pitch'?'pitch':v==='hard'||v==='mid'?'mid':'easy'};
 // 下一題：考卷裡下一個有記號可考的題目
-function qzExNext(){if(!Q.list)return -1;for(let j=Q.i+1;j<Q.list.length;j++){const q=Q.list[j];if(q&&(q.cat==='exam'||q.cat==='pitch')&&qzExData(q).lines.length)return j}return -1}
+function qzExNext(){if(!Q.list)return -1;for(let j=Q.i+1;j<Q.list.length;j++){const q=Q.list[j];if(q&&(q.cat==='exam'||q.cat==='pitch'||q.cat==='lyr')&&qzExData(q).lines.length)return j}return -1}
 function qzExDraw(){const E=Q.ex;if(!E)return;let el=document.getElementById('qz-ex');if(!el){el=document.createElement('div');el.id='qz-ex';document.body.appendChild(el);el.addEventListener('click',qzExClick)}
   const {D,i}=E,li=D.lines[i],ln=[...D.L[li]],A=E.ans[li]=E.ans[li]||{mk:{},kz:{},pn:{}},MK=QMARKS.pitch;let err=0;
   const chars=ln.map((ch,ci)=>{if(/\s/.test(ch))return '<span class="sp"> </span>';const k=qzExKey(li,ci),em=D.W.mk[k]||'',ez=!!D.W.kz[k],ep=D.pw[k],am=A.mk[ci]||'',az=!!A.kz[ci],ap=A.pn[ci];
@@ -872,3 +874,9 @@ function qzSimCopy(f,to){const a=qzSimChars(f),b=qzSimChars(to),{ma}=qzLcsMap(a.
   let i=m,j=n,cnt=0;while(i&&j){if(a[i-1].ch===b[j-1].ch){const s=a[i-1].k,t=b[j-1].k;let hit=0;if(c.mk[s]&&!c.mk[t]){c.mk[t]=c.mk[s];hit=1}if(c.pn[s]&&!c.pn[t]){c.pn[t]=1;hit=1}if(c.kz[s]&&!c.kz[t]){c.kz[t]=1;hit=1}cnt+=hit;i--;j--}else if(d[i-1][j]>=d[i][j-1])i--;else j--}
   qzLS(QWK,JSON.stringify(A));Q.bank=null;return cnt}
 
+
+// 歌詞題：對答案後，把音準那層的記號另外顯示一行（只看，不在這裡改）
+function qzPmView(q){const W=qzMkOf(q,'pitch'),M=QMARKS.pitch,ln=[...qzText(q)[0]||''];const C={d:'#78a5ff',u:'#e8806f',w:'#f2c27b',r:'#b08cf0',a:'#7fd08a'};
+  return `<p class="qz-pmv"><small>音準記號</small>${ln.map((ch,ci)=>{if(/\s/.test(ch))return ' ';const k='0:'+ci,m=W.mk[k],z=W.kz[k];if(!m&&!z)return `<span>${esc(ch)}</span>`;const ic=(M.find(x=>x[0]===m)||[])[1]||'';
+    return `<span class="pm" style="--qc:${C[m]||'#e88fb4'}">${esc(ch)}<i>${ic}${z?'😬':''}</i></span>`}).join('')}</p>`}
+(()=>{const s=document.createElement('style');s.textContent=`.qz-pmv{margin:6px 0 2px;font-size:26px;letter-spacing:.12em;color:#e9dfcc}.qz-pmv small{display:block;font-size:11px;letter-spacing:0;color:var(--muted);margin-bottom:10px}.qz-pmv .pm{position:relative;display:inline-block;box-shadow:inset 0 -3px 0 var(--qc)}.qz-pmv .pm i{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-style:normal;font-size:13px;color:var(--qc);letter-spacing:0;white-space:nowrap}`;document.head.appendChild(s)})();
