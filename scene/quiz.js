@@ -321,7 +321,7 @@ function qzTdel(){qzCutDraw();{const d=document.getElementById('studio');let u=d
   const ln=d.querySelector('.s-lane.me');if(ln){const r=ln.getBoundingClientRect();b.style.top=(r.top+8)+'px'}b.hidden=false}
 // 錄音室每一格畫面會叫這個：腦內唱的消音、亮目前這一句；p<0＝播完了
 function qzTick(p){
-  if(Q&&Q.swAt!=null&&(S.recd||Q.act==='lplayv')&&p>=Q.swAt-.05){Q.swAt=null;qzHearFade([qLane('inst')?'inst':qzBack()])}
+  if(Q&&Q.swAt!=null&&(S.recd||Q.act==='lplayv'||Q.act==='lplayq')&&p>=Q.swAt-.05){Q.swAt=null;qzHearFade(Q.act==='lplayq'&&!S.recd?[]:[qLane('inst')?'inst':qzBack()])}
   if(!Q||Q.sum)return;const el=document.getElementById('s-quiz');if(!el)return;
   if(p<0){el.classList.remove('hush');Q.mute=null;if(Q.seq&&Q.seq.length&&Q.act){setTimeout(()=>{if(Q&&Q.seq)qzNext()},350);return}
     if(Q.lastRun){const f=Q.lastRun;Q.seq=null;setTimeout(()=>{if(Q&&Q.lastRun===f){f();Q.lastRun=f}},400);return}Q.seq=null;Q.act='';Q.who='';qzRender();return}
@@ -461,8 +461,8 @@ function qzRender(){
   }else if(q.cat==='lyr'){
     const pv=q.l>0?A[q.l-1]:'',len=[...A[q.l]].filter(c=>!/\s/.test(c)).length;
     title+='<small>・歌詞填空</small>';tip='詞遮起來了。伴奏從上一句開始放，輪到這句時，不看詞唱出來。唱完再對答案，卡住或唱錯的字點起來。';
-    steps=`<div class="qz-st"><b>1</b><button data-q="lplay" class="go${on('lplay')}">${on('lplay')?'⏹ 停':'▶ 放伴奏，輪到時唱出這句'}</button><button data-q="lplayv" class="${on('lplayv')}">${on('lplayv')?'⏹ 停':'🎤 前一句有人聲帶'}</button></div>
-      ${(()=>{const v=qzSwOff(q.l);return `<div class="qz-tr"><span class="qz-tl">人聲關掉</span><button data-q="qsw" data-d="-1">◀ 早一點</button><span class="qz-tg">${v?(v<0?'早 ':'晚 ')+Math.abs(v).toFixed(1)+' 秒':'自動'}</span><button data-q="qsw" data-d="1">晚一點 ▶</button>${v?'<button data-q="qsw" data-d="0">還原</button>':''}<span class="qz-tg">🎤 那顆還聽得到換氣聲，就按早一點（每下 0.1 秒）</span></div>`})()}
+    steps=`<div class="qz-st"><b>1</b><button data-q="lplay" class="go${on('lplay')}">${on('lplay')?'⏹ 停':'▶ 放伴奏，輪到時唱出這句'}</button><button data-q="lplayv" class="${on('lplayv')}">${on('lplayv')?'⏹ 停':'🎤 前一句有人聲帶'}</button><button data-q="lplayq" class="${on('lplayq')}">${on('lplayq')?'⏹ 停':'🤫 到這句全安靜'}</button></div>
+      ${(()=>{const v=qzSwOff(q.l);return `<div class="qz-tr"><span class="qz-tl">人聲關掉</span><button data-q="qsw" data-d="-1">◀ 早一點</button><span class="qz-tg">${v?(v<0?'早 ':'晚 ')+Math.abs(v).toFixed(1)+' 秒':'自動'}</span><button data-q="qsw" data-d="1">晚一點 ▶</button>${v?'<button data-q="qsw" data-d="0">還原</button>':''}<span class="qz-tg">🎤🤫 那兩顆還聽得到換氣聲，就按早一點（每下 0.1 秒）</span></div>`})()}
       <div class="qz-st"><b>2</b><button data-q="rev" class="${Q.rev?'on':''}">${Q.rev?'🙈 再遮起來':'👀 對答案'}</button><button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':'▶ 聽原唱這句'}</button></div>
       <div class="qz-st"><b>3</b><span>卡住、唱錯的字，在右邊點它</span></div>`;
     const pmN=Object.keys(qzMkOf(q,'pitch').mk).length+Object.keys(qzMkOf(q,'pitch').kz).length;
@@ -566,8 +566,8 @@ app.addEventListener('click',e=>{
   else if(a==='uncut'){Q.cut=null;Q.lastRun=null;sStop();Q.act='';sDraw();qzRender()}
   else if(a==='rec')qzRec(q);
   else if(a==='del'){const [x,y]=qzCut(q)||qzRecRange(q),k=takes.find(t=>t.id===S.selTake)||takes.slice().sort((u,v)=>v.at-u.at).find(k=>k.start<y&&k.end>x);if(!k||!confirm('刪掉這題最新的這次錄音？'))return;sStop();tkUndo.push({t:'del',k});takes=takes.filter(t=>t!==k);if(S.selTake===k.id)S.selTake=null;S.bufs.delete(k.id);saveTakes();qzSet(q.id,{rec:0});sDraw();qzRender();qzHint('刪掉了，按紅色的鍵再錄一次')}
-  else if(a==='lplayv'){const was=Q.act==='lplayv'&&S.playing;qzPlayV(q,was)}
-  else if(a==='qsw'){const A=qzSwAll(),B=A[key]=A[key]||{},d=+t.dataset.d,v=d?Math.round(((B[q.l]||0)+d*.1)*10)/10:0;if(v)B[q.l]=v;else delete B[q.l];qzLS('scene-qsw',JSON.stringify(A));sStop();Q.act='';qzPlayV(q,false);qzHint(v?`人聲提早 ${(-v).toFixed(1)} 秒關掉`.replace('提早 -','晚 '):'回到自動的切換點');return}
+  else if(a==='lplayv'||a==='lplayq'){const was=Q.act===a&&S.playing;qzPlayV(q,was,a)}
+  else if(a==='qsw'){const A=qzSwAll(),B=A[key]=A[key]||{},d=+t.dataset.d,v=d?Math.round(((B[q.l]||0)+d*.1)*10)/10:0;if(v)B[q.l]=v;else delete B[q.l];qzLS('scene-qsw',JSON.stringify(A));const la=Q.act==='lplayq'?'lplayq':'lplayv';sStop();Q.act='';qzPlayV(q,false,la);qzHint(v?`人聲提早 ${(-v).toFixed(1)} 秒關掉`.replace('提早 -','晚 '):'回到自動的切換點');return}
   else if(a==='lplay'){const [x,y]=qzLineRange(q.l),pv=getLines()[q.l-1],from=pv!=null&&pv<x&&x-pv<12?pv-.3:x-4;qzPlay('lplay',[qzBack()],from,y+.5)}
   else if(a==='rev'){Q.rev=!Q.rev;qzRender()}
   else if(a==='mprev'){const [x]=secRange(q.s);qzPlay('mprev',qzOrig(),q.s?x-6:0,x+.05)}
@@ -718,7 +718,7 @@ document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.c
 // 🎤 前一句有人聲帶：人聲在哪裡關掉，她可以自己往前往後調（存 scene-qsw {song:{行:秒}}，負的＝早一點）
 const qzSwAll=()=>{try{return JSON.parse(qzLS('scene-qsw')||'{}')||{}}catch(e){return {}}};
 const qzSwOff=l=>+((qzSwAll()[key]||{})[l]||0);
-function qzPlayV(q,was){const [x,y]=qzLineRange(q.l),pv=getLines()[q.l-1],from=pv!=null&&pv<x&&x-pv<12?pv-.3:x-4;Q.swAt=null;qzPlay('lplayv',qzOrig(),from,y+.5);if(!was)Q.swAt=Math.max(from+.3,Math.min(x,qzOnset(x))+qzSwOff(q.l))}
+function qzPlayV(q,was,a='lplayv'){const [x,y]=qzLineRange(q.l),pv=getLines()[q.l-1],from=pv!=null&&pv<x&&x-pv<12?pv-.3:x-4;Q.swAt=null;qzPlay(a,qzOrig(),from,y+.5);if(!was)Q.swAt=Math.max(from+.3,Math.min(x,qzOnset(x))+qzSwOff(q.l))}
 // ---------- ✍️ 記號筆試（試用版）：不用唱，憑記憶標出自己做過的記號、填出音高，再對答案 ----------
 function qzExData(q){const W=qzMkOf(q,q.cat==='lyr'?'pitch':null),L=qzText(q),PN=q.cat==='pitch'||q.cat==='exam'||q.cat==='lyr'?qzNotes(q):null,pw={},pa={};let pk=0;
   L.forEach((ln,li)=>[...ln].forEach((ch,ci)=>{if(/\s/.test(ch))return;const p=PN&&qzNorm(ch)?PN.w[pk++]:null;if(p)pa[li+':'+ci]=p[1];if(p&&W.pn[li+':'+ci]&&qzExLv()==='pitch')pw[li+':'+ci]=p[1]}));
