@@ -239,8 +239,10 @@ function qzAlt(q){const its=[];qzRanges(q).forEach(r=>{its.push({ids:[qzRef()],r
 function qzOnset(t){const l=qLane('vocal');if(!l)return t-.3;const b=l.buf,sr=b.sampleRate,d=b.getChannelData(0),d1=b.numberOfChannels>1?b.getChannelData(1):d,W=Math.round(sr*.02);
   const en=i=>{let s2=0;for(let k=i;k<i+W&&k<d.length;k++){const x=(d[k]+d1[k])/2;s2+=x*x}return Math.sqrt(s2/W)};const th=laneLoud(b)*.22;
   let i=Math.round(t*sr)-W,quiet=0,lastLoud=t;if(i<0||en(i)<th&&en(i-W)<th)return t;
-  for(let n=0;n<75&&i>0;n++,i-=W){if(en(i)<th){quiet++;if(quiet>=6)break}else{quiet=0;lastLoud=i/sr}}
-  return Math.max(t-1.5,lastLoud-.03)}
+  let found=false;for(let n=0;n<75&&i>0;n++,i-=W){if(en(i)<th){quiet++;if(quiet>=6){found=true;break}}else{quiet=0;lastLoud=i/sr}}
+  if(found)return Math.max(t-1.5,lastLoud-.03);
+  /* 前一句的長音一路連到這句（中間沒有停）：不要往回切掉前一句，改在 t 前 0.6 秒內最小聲的那一下換 */
+  let best=t,bv=Infinity;for(let j=Math.round(t*sr)-W;j>Math.round((t-.6)*sr)&&j>0;j-=Math.round(W/2)){const v=en(j);if(v<bv){bv=v;best=j/sr}}return best}
 function qzMind(q){const L=getLines();
   const cu=qzCut(q);if(cu){/* 有框選：只考框起來那段；框裡有好幾句就消到最後一句前，聲音回來對對看；只有一句就消中間 */const [x,y]=cu,ts=L.filter(t=>t!=null&&t>x+.3&&t<y-.5);
     const w=[x-.05,y];qzPlay('mind',qzOrig(),Math.max(0,x-1.5),y+2.5,w);return}
