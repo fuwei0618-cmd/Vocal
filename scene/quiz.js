@@ -105,7 +105,7 @@ function qzBank(){const pool=qzPool(),pa=qzAnalyze(),out=[],L=getLines(),ent=new
     for(let k=sec+1;k<=s;k++)out.push(qzQ('M'+k));sec=Math.max(sec,s);
     if(ent.has(g))out.push(qzQ('B'+g));
     out.push(qzQ('Y'+g));
-    const t=pa&&pa.jump[g]?'j':H.includes(g)?'h':firstOf(g)?'f':lastOf(g)?'t':'';out.push(qzQ('L'+g+t));
+    const t=pa&&pa.jump[g]&&qzJumpOk(g)?'j':H.includes(g)?'h':firstOf(g)?'f':lastOf(g)?'t':'';out.push(qzQ('L'+g+t));
     if(lastOf(g)&&qzLines(s).length>=2){qzGrps(s).forEach(([a,b])=>out.push(qzQ(`P${s}.${a}-${b}`)));out.push(qzQ('P'+s))}});
   for(let k=sec+1;k<SCENES[key].steps.length;k++)out.push(qzQ('M'+k));
   qzMultis().forEach(([a,b])=>{const q=qzQ(`R${a}-${b}`);let i=-1;out.forEach((x,j)=>{if(x.cat==='pitch'&&x.s<=b)i=j});out.splice(i+1,0,q)});
@@ -441,7 +441,7 @@ function qzRender(){
   const qzAdjRow=has&&!recd&&(q.cat==='pitch'||q.cat==='beat')?`<div class="qz-tr qz-adj"><span class="qz-tl">錄音對不齊</span><button data-act="sadj" data-d="-1">◀ 早一點</button><button data-act="sadj" data-d="1">晚一點 ▶</button>${(()=>{const l=S.lanes.find(z=>z.id===qzRef());return l?`<label class="qz-rv">🔊 原唱<input type="range" min=".2" max="2" step=".05" value="${l.vol}" data-act="svol" data-l="${l.id}"></label>`:''})()}</div>`:'';
   let title=q.R?`Part ${q.s0+1}–${q.s+1}`:esc(st.sec),tip='',steps='',right='';
   if(q.cat==='pitch'){
-    const J=q.t==='j'&&qzAnalyze()&&qzAnalyze().jump[q.l];
+    const J=q.t==='j'&&(qzNoteJump(q.l)||qzAnalyze()&&qzAnalyze().jump[q.l]);
     title+=q.l!=null?`<small>・${q.t?QTYPE[q.t].n:'一句'}</small>`:q.t==='s'?`<small>・${q.R?'幾段連唱':q.a?`第 ${q.a}–${q.b} 句連唱`:'整段連唱'}</small>`:'';
     tip=q.t==='j'?(J?`這句有一個大跳：${J.st>0?'往上':'往下'}跳 ${Math.abs(J.st)} 個半音。注意跳的那一下有沒有到位。想只聽跳的那幾個字，用右邊「✂️ 框選幾個字」。`:'這句有一個大跳，注意跳的那一下有沒有到位。'):q.R?'好幾個 Part 從頭連到尾唱一次：段落之間怎麼接、換氣的地方、後面有沒有累到掉音。':q.t?QTYPE[q.t].t:QMODE[m].t;
     steps=m==='mind'?`<div class="qz-st"><b>1</b><button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':q.l!=null?'▶ 先聽原曲這句':'▶ 先聽原曲這段'}</button></div>
@@ -864,3 +864,7 @@ function qzSimCopy(f,to){const a=qzSimChars(f),b=qzSimChars(to),{ma}=qzLcsMap(a.
   const m=a.length,n=b.length,d=Array.from({length:m+1},()=>new Uint16Array(n+1));for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=a[i-1].ch===b[j-1].ch?d[i-1][j-1]+1:Math.max(d[i-1][j],d[i][j-1]);
   let i=m,j=n,cnt=0;while(i&&j){if(a[i-1].ch===b[j-1].ch){const s=a[i-1].k,t=b[j-1].k;let hit=0;if(c.mk[s]&&!c.mk[t]){c.mk[t]=c.mk[s];hit=1}if(c.pn[s]&&!c.pn[t]){c.pn[t]=1;hit=1}if(c.kz[s]&&!c.kz[t]){c.kz[t]=1;hit=1}cnt+=hit;i--;j--}else if(d[i-1][j]>=d[i][j-1])i--;else j--}
   qzLS(QWK,JSON.stringify(A));Q.bank=null;return cnt}
+
+// 大跳音：有簡譜就用簡譜算（原唱人聲分析偶爾會把音高聽錯一個八度）
+function qzNoteJump(g){try{const q=qzQ('L'+g),N=q&&qzNotes(q);if(!N)return null;const ms=[];N.w.forEach(w=>qzNs(w[1]).forEach(n=>ms.push(qzMidi(n,0))));let best=0;for(let i=1;i<ms.length;i++){const d=ms[i]-ms[i-1];if(Math.abs(d)>Math.abs(best))best=d}return {st:best,notes:1}}catch(e){return null}}
+function qzJumpOk(g){const J=qzNoteJump(g);return !J||Math.abs(J.st)>=5}
