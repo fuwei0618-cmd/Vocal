@@ -162,7 +162,7 @@ function qzClose(){document.getElementById('qz-plan')?.remove();
   if(S)S.noBig=0;Q=null;const el=document.getElementById('s-quiz');if(el)el.remove();document.querySelector('#studio .qz-x')?.remove();const d=document.getElementById('studio');if(d)d.classList.remove('quiz');if(S)setTimeout(sLayout,50);qzTdel();
 }
 function qzFocus(){const q=Q.list[Q.i];if(!q)return;S.sel=qzRecRange(q);if(q.cat==='lyr'&&q.l!=null){const w=qzSwPt(q);if(w<S.sel[1]-.3)S.sel=[w,S.sel[1]]}{const [x,y]=S.sel,k=takes.slice().sort((u,v)=>v.at-u.at).find(k=>k.start<y&&k.end>x);S.selTake=k?k.id:null}S.loop=false;S.pos=S.sel[0];sView0();sDraw()}
-function qzGo(j){if(S&&S.recd)return;Q.seq=null;sStop();Q.i=Math.max(0,Math.min(Q.list.length-1,j));Q.sum=false;Q.act='';Q.rev=false;Q.k=-2;qzSaveLast();qzFocus();qzRender()}
+function qzGo(j){if(S&&S.recd)return;Q.seq=null;Q.mc=null;sStop();Q.i=Math.max(0,Math.min(Q.list.length-1,j));Q.sum=false;Q.act='';Q.rev=false;Q.k=-2;qzSaveLast();qzFocus();qzRender()}
 
 // ---------- 音高提示：照她給的簡譜，一個字一個音（原調 Eb，跟著升降 Key）。預設收起來，免得太依賴 ----------
 // 每個字：字 音(用 - 連，.＝低八度，'＝高八度，b＝降) 拍數
@@ -722,10 +722,11 @@ document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.c
 
 // ---------- 🗺 架構題：選擇題（段落／對應物／感覺字／第一句） ----------
 function qzMcAns(q){const sc=SCENES[key],st=sc.steps[q.s],sp=sc.spots||{};return {sec:st.sec,spot:[].concat(st.spot||[]).map(k=>(sp[k]||{}).name).filter(Boolean),word:st.word||'',line:qzLines(q.s)[0]||''}}
-function qzMcOpts(q){const sc=SCENES[key],sts=sc.steps,u=a=>[...new Set(a.filter(Boolean))],A=qzMcAns(q);
-  const fl=u(sts.map((_,i)=>qzLines(i)[0])).filter(x=>x!==A.line);let h=q.s*7+3;const pickN=[];const pool=fl.slice();while(pickN.length<3&&pool.length){h=(h*31+11)%9973;pickN.push(pool.splice(h%pool.length,1)[0])}
-  const line=[A.line,...pickN].filter(Boolean);for(let i=line.length-1;i>0;i--){h=(h*31+11)%9973;const j=h%(i+1);[line[i],line[j]]=[line[j],line[i]]}
-  return {sec:u(sts.map(x=>x.sec)),spot:u(Object.values(sc.spots||{}).map(x=>x.name)),word:u(sts.map(x=>x.word)),line}}
+// 選項每次進這題都重新洗牌（同一題作答中不會跳），免得從順序反推答案
+const qzShf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function qzMcOpts(q){const M=qzMc(q);if(M.opts)return M.opts;const sc=SCENES[key],sts=sc.steps,u=a=>[...new Set(a.filter(Boolean))],A=qzMcAns(q);
+  const fl=qzShf(u(sts.map((_,i)=>qzLines(i)[0])).filter(x=>x!==A.line)).slice(0,3);
+  return M.opts={sec:qzShf(u(sts.map(x=>x.sec))),spot:qzShf(u(Object.values(sc.spots||{}).map(x=>x.name))),word:qzShf(u(sts.map(x=>x.word))),line:qzShf([A.line,...fl].filter(Boolean))}}
 function qzMc(q){if(!Q.mc||Q.mc.id!==q.id)Q.mc={id:q.id,sec:'',spot:[],word:'',line:'',done:false,err:0};return Q.mc}
 function qzMcCheck(q){const M=qzMc(q),A=qzMcAns(q),O=qzMcOpts(q);let e=0;if(O.sec.length&&M.sec!==A.sec)e++;if(O.spot.length&&[...M.spot].sort().join()!==[...A.spot].sort().join())e++;if(O.word.length&&M.word!==A.word)e++;if(O.line.length&&M.line!==A.line)e++;M.done=true;M.err=e;qzSet(q.id,{res:e?e>1?'bad':'some':'ok'})}
 // 🎤 前一句有人聲帶：人聲在哪裡關掉，她可以自己往前往後調（存 scene-qsw {song:{行:秒}}，負的＝早一點）
