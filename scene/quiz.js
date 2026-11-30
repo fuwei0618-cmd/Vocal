@@ -12,7 +12,7 @@ const QCAT={
   lyr:{n:'📝 歌詞',res:{ok:'✓ 全對',some:'△ 卡 1～2 個字',bad:'✗ 想不起來'},sc:['全對','卡幾個字','想不起來'],pass:'整句唱得出來，卡不超過 2 個字'},
   beat:{n:'🥁 進拍',res:{ok:'✓ 準時',some:'⏩ 搶太早',bad:'⏪ 慢半拍'},sc:['準時','搶太早','慢半拍'],pass:'跟原唱同一刻開口'},
   exam:{n:'✍️ 筆試',res:{ok:'✓ 全對',some:'△ 錯 1～2 個',bad:'✗ 錯更多'},sc:['全對','錯 1～2 個','錯更多'],pass:'記號和音高錯不超過 2 個'},
-  map:{n:'🗺 架構',res:{ok:'✓ 說對',some:'△ 說對一半',bad:'✗ 想不起來'},sc:['說對','一半','想不起來'],pass:'段落和第一句都說得出來'}};
+  map:{n:'🗺 架構',res:{ok:'✓ 全對',some:'△ 錯 1 個',bad:'✗ 錯 2 個以上'},sc:['全對','錯 1 個','錯 2 個以上'],pass:'段落、對應物、感覺字、第一句都選對'}};
 const QTYPE={
   '':{n:'整句',t:''},
   f:{n:'句首音',t:'不先聽原唱：伴奏放到這句前，直接唱出第一個字（歌詞下有金色底線的字）。考的是「起音」記不記得。比的時候只比開頭。'},
@@ -473,13 +473,15 @@ function qzRender(){
     steps=`${recB(1,'⏺ 跟伴奏錄：自己準時進來')}${cmp(2)}<div class="qz-st"><b>3</b><button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':'▶ 聽原唱怎麼進'}</button></div>`;
     right=`${pv?`<p class="qz-prev">上一句：${esc(pv)}</p>`:''}<div class="qz-lyr one"><p class="qz-entry"><b>${esc([...A[q.l]][0]||'')}</b>${esc([...A[q.l]].slice(1).join(''))}</p></div><p class="qz-leg">第一個字要準時：慢半拍、搶太早都算沒過。</p>`;
   }else{
-    const sts=sc.steps,prev=sts.slice(0,q.s);title=`第 ${q.s+1} 段是？`;tip=q.s?'聽上一段的結尾，說出：下一段是什麼段落？第一句怎麼唱？說完再對答案。':'這首歌一開頭是什麼？第一句怎麼唱？說完再對答案。';
+    const sts=sc.steps,prev=sts.slice(0,q.s);title=`第 ${q.s+1} 段是？`;tip=(q.s?'聽上一段的結尾，':'聽前奏，')+'想下一段是什麼，在右邊四排各選一個（對應物可以選好幾個），再按對答案。';
+    const M=qzMc(q),done=!!M.done;
     steps=`<div class="qz-st"><b>1</b><button data-q="mprev" class="go${on('mprev')}">${on('mprev')?'⏹ 停':q.s?'▶ 聽上一段的結尾':'▶ 聽前奏'}</button></div>
-      <div class="qz-st"><b>2</b><span>說出來：什麼段落？第一句是？</span></div>
-      <div class="qz-st"><b>3</b><button data-q="rev" class="${Q.rev?'on':''}">${Q.rev?'🙈 再遮起來':'👀 對答案'}</button><button data-q="mplay" class="${on('mplay')}">${on('mplay')?'⏹ 停':'▶ 聽這段開頭'}</button></div>`;
-    const fl=qzLines(q.s)[0]||'';
+      <div class="qz-st"><b>2</b><span>在右邊選：段落、對應物、感覺字、第一句</span></div>
+      <div class="qz-st"><b>3</b>${done?'<button data-q="mcre">↺ 重新作答</button>':'<button data-q="mcchk" class="go">👀 對答案</button>'}<button data-q="mplay" class="${on('mplay')}">${on('mplay')?'⏹ 停':'▶ 聽這段開頭'}</button></div>`;
+    const O=qzMcOpts(q),ans=qzMcAns(q),row=(k,lab,list,multi)=>list.length?`<div class="mr"><span class="ml">${lab}</span><span class="mo">${list.map(v=>{const pick=multi?M[k].includes(v):M[k]===v,right=multi?ans[k].includes(v):ans[k]===v;const st=done?(right?' ok':pick?' bad':''):(pick?' on':'');return `<button data-q="mc" data-k="${k}" data-v="${esc(v)}" class="${k==='line'?'ln':''}${st}${done&&pick?' pk':''}">${esc(v)}</button>`}).join('')}</span></div>`:'';
     right=`<div class="qz-chain">${prev.slice(-4).map((x,i)=>`<span>${q.s-Math.min(4,prev.length)+i+1}・${esc(x.sec)}</span>`).join('<i>→</i>')}${prev.length?'<i>→</i>':''}<span class="cur">？</span></div>
-      <div class="qz-lyr one">${Q.rev?`<p class="qz-ans"><b>${esc(sts[q.s].sec)}</b><small>${esc(sts[q.s].word)}・${esc(sts[q.s].cue)}</small></p><p>${esc(fl)}</p>`:'<p class="qz-blank">？？？</p>'}</div>`;
+      <div class="qz-mc">${row('sec','段落',O.sec)}${row('spot','對應物<small>可複選</small>',O.spot,1)}${row('word','感覺字',O.word)}${row('line','第一句',O.line)}
+      ${done?`<p class="mres ${M.err?M.err>1?'bad':'mid':'ok'}">${M.err?`錯 ${M.err} 個，綠色是正確答案`:'✓ 全對！'}　<small>${esc(sts[q.s].word)}・${esc(sts[q.s].cue)}</small></p>`:''}</div>`;
   }
   el.innerHTML=`<div class="qz-hush">🤫 在心裡繼續唱…</div>${qzHead(q.cat==='pitch'?`<span class="qz-modes">${Object.keys(QMODE).filter(k=>q.t!=='f'||k!=='mind').map(k=>`<button data-q="mode" data-m="${k}" class="${k===m?'on':''}">${QMODE[k].n}</button>`).join('')}</span>`:'')}
   <div class="qz-b"><div class="qz-steps">${qzH2()}<div class="qz-t">${Q.paper&&(Q.paper.cat==='all'||Q.paper.cat==='wrong')?`<span class="qz-catb">${C.n}</span>`:''}<span class="qz-sec">${title}</span><span class="qz-time">${mmss(a)}–${mmss(b)}</span><span id="qz-timer" class="qz-timer"></span><p class="qz-tip">${tip}</p></div>${steps}
@@ -570,6 +572,9 @@ app.addEventListener('click',e=>{
   else if(a==='qsw'){const A=qzSwAll(),B=A[key]=A[key]||{},d=+t.dataset.d,v=d?Math.round(((B[q.l]||0)+d*.1)*10)/10:0;if(v)B[q.l]=v;else delete B[q.l];qzLS('scene-qsw',JSON.stringify(A));const la=Q.act==='lplayq'?'lplayq':'lplayv';sStop();Q.act='';qzFocus();qzPlayV(q,false,la);qzHint(v?`人聲提早 ${(-v).toFixed(1)} 秒關掉`.replace('提早 -','晚 '):'回到自動的切換點');return}
   else if(a==='lplay'){const [x,y]=qzLineRange(q.l),pv=getLines()[q.l-1],from=pv!=null&&pv<x&&x-pv<12?pv-.3:x-4;qzPlay('lplay',[qzBack()],from,y+.5)}
   else if(a==='rev'){Q.rev=!Q.rev;qzRender()}
+  else if(a==='mc'){const M=qzMc(q);if(M.done)return;const k=t.dataset.k,v=t.dataset.v;if(k==='spot'){M.spot=M.spot.includes(v)?M.spot.filter(x=>x!==v):M.spot.concat(v)}else M[k]=M[k]===v?'':v;qzRender()}
+  else if(a==='mcchk'){const M=qzMc(q);if(!M.sec&&!M.spot.length&&!M.word&&!M.line){qzHint('先在右邊選答案');return}qzMcCheck(q);qzRender()}
+  else if(a==='mcre'){Q.mc=null;qzSet(q.id,{res:null});qzRender()}
   else if(a==='mprev'){const [x]=secRange(q.s);qzPlay('mprev',qzOrig(),q.s?x-6:0,x+.05)}
   else if(a==='mplay'){const [x,y]=secRange(q.s);qzPlay('mplay',qzOrig(),x-.3,Math.min(y,x+8))}
   else if(a==='brush'){qzLS('scene-qbrush',t.dataset.b);document.querySelectorAll('#s-quiz [data-q=brush]').forEach(b=>b.classList.toggle('on',b.dataset.b===t.dataset.b));return}
@@ -701,7 +706,7 @@ app.addEventListener('input',e=>{const t=e.target;if(!Q||t.dataset.q!=='note'||!
 .qz-blank{font-size:30px;letter-spacing:.12em;color:rgba(255,255,255,.35)}.qz-blank small{white-space:nowrap;font-size:12px;letter-spacing:0;margin-left:10px;color:var(--muted)}
 .qz-entry b{color:var(--glow);font-size:1.25em;border-bottom:3px solid var(--glow)}
 .qz-chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;font-size:13px;color:var(--muted)}.qz-chain span{border:1px solid var(--line);border-radius:99px;padding:3px 10px}.qz-chain span.cur{border-color:var(--glow);color:var(--glow);font-weight:700}.qz-chain i{font-style:normal}
-.qz-ans b{color:var(--glow);font-size:30px;margin-right:12px}.qz-ans small{font-size:14px;color:var(--muted)}
+.qz-mc .mr{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px}.qz-mc .ml{flex:0 0 74px;font-size:13px;color:var(--muted);padding-top:8px;line-height:1.2}.qz-mc .ml small{display:block;font-size:11px;opacity:.75}.qz-mc .mo{display:flex;flex-wrap:wrap;gap:6px}#s-quiz .qz-mc .mo button{padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--text,#eee);font-size:15px}#s-quiz .qz-mc .mo button.ln{border-radius:10px;font-size:16px;text-align:left}#s-quiz .qz-mc .mo button.on{background:#f2c27b;color:#2a1c06;border-color:#f2c27b}#s-quiz .qz-mc .mo button.ok{background:rgba(110,200,150,.35);border-color:#6ec896}#s-quiz .qz-mc .mo button.bad{background:rgba(232,111,111,.3);border-color:#e86f6f;text-decoration:line-through}#s-quiz .qz-mc .mo button.ok.pk{box-shadow:0 0 0 2px #6ec896}.qz-mc .mres{margin-top:6px;font-size:15px}.qz-mc .mres.ok{color:#6ec896}.qz-mc .mres.mid{color:#f2c27b}.qz-mc .mres.bad{color:#e86f6f}.qz-mc .mres small{color:var(--muted);margin-left:6px}.qz-ans b{color:var(--glow);font-size:30px;margin-right:12px}.qz-ans small{font-size:14px;color:var(--muted)}
 .qz-lyr span.focus{box-shadow:inset 0 -3px 0 var(--glow)}
 .qz-lyr span.x,.qz-leg .x,.qz-words .x{background:rgba(232,128,111,.38)}
 @media (max-width:820px){.qz-home{grid-template-columns:1fr}.qz-b{grid-template-columns:1fr;gap:10px}.qz-modes{margin-left:0}.qz-lyr p{font-size:19px}#s-quiz{padding:10px 12px}.qz-dots{order:5;flex-basis:100%}.qz-r{order:-1}.qz-blank{font-size:20px;letter-spacing:.06em}.qz-lyr.one p{font-size:24px}.qz-ans b{font-size:24px}.qz-lyr p{font-size:18px;line-height:1.5}}
@@ -715,6 +720,14 @@ document.addEventListener('pointerdown',e=>{const g=e.target.closest&&e.target.c
     const ids=[...list.children].map(r=>r.dataset.id);qzGrpSave('R',l=>ids.map(id=>{const m=/^R(\d+)-(\d+)$/.exec(id);return m?l.find(x=>x[0]===+m[1]&&x[1]===+m[2]):null}).filter(Boolean).concat(l.filter(x=>!ids.includes(`R${x[0]}-${x[1]}`))));Q.bank=null;qzRender()};
   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)},{passive:false});
 
+// ---------- 🗺 架構題：選擇題（段落／對應物／感覺字／第一句） ----------
+function qzMcAns(q){const sc=SCENES[key],st=sc.steps[q.s],sp=sc.spots||{};return {sec:st.sec,spot:[].concat(st.spot||[]).map(k=>(sp[k]||{}).name).filter(Boolean),word:st.word||'',line:qzLines(q.s)[0]||''}}
+function qzMcOpts(q){const sc=SCENES[key],sts=sc.steps,u=a=>[...new Set(a.filter(Boolean))],A=qzMcAns(q);
+  const fl=u(sts.map((_,i)=>qzLines(i)[0])).filter(x=>x!==A.line);let h=q.s*7+3;const pickN=[];const pool=fl.slice();while(pickN.length<3&&pool.length){h=(h*31+11)%9973;pickN.push(pool.splice(h%pool.length,1)[0])}
+  const line=[A.line,...pickN].filter(Boolean);for(let i=line.length-1;i>0;i--){h=(h*31+11)%9973;const j=h%(i+1);[line[i],line[j]]=[line[j],line[i]]}
+  return {sec:u(sts.map(x=>x.sec)),spot:u(Object.values(sc.spots||{}).map(x=>x.name)),word:u(sts.map(x=>x.word)),line}}
+function qzMc(q){if(!Q.mc||Q.mc.id!==q.id)Q.mc={id:q.id,sec:'',spot:[],word:'',line:'',done:false,err:0};return Q.mc}
+function qzMcCheck(q){const M=qzMc(q),A=qzMcAns(q),O=qzMcOpts(q);let e=0;if(O.sec.length&&M.sec!==A.sec)e++;if(O.spot.length&&[...M.spot].sort().join()!==[...A.spot].sort().join())e++;if(O.word.length&&M.word!==A.word)e++;if(O.line.length&&M.line!==A.line)e++;M.done=true;M.err=e;qzSet(q.id,{res:e?e>1?'bad':'some':'ok'})}
 // 🎤 前一句有人聲帶：人聲在哪裡關掉，她可以自己往前往後調（存 scene-qsw {song:{行:秒}}，負的＝早一點）
 const qzSwAll=()=>{try{return JSON.parse(qzLS('scene-qsw')||'{}')||{}}catch(e){return {}}};
 const qzSwOff=l=>+((qzSwAll()[key]||{})[l]||0);
