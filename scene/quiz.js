@@ -86,6 +86,7 @@ function qzQ(id,j){let m;
   if((m=id.match(QRE.lyr)))return {id,cat:'lyr',l:+m[1],s:secOfLine(+m[1])};
   if((m=id.match(QRE.beat)))return {id,cat:'beat',l:+m[1],s:secOfLine(+m[1])};
   if((m=id.match(/^M(\d+)$/)))return {id,cat:'map',s:+m[1]};
+  if((m=id.match(/^N(\d+)$/)))return {id,cat:'map',l:+m[1],s:secOfLine(+m[1]),w:1}; // 🔎 看一句歌詞，猜是哪一段
   return null}
 // 音準題的題型：大跳音、高音句（有原唱人聲才分析得出來）＞每段第一句＝句首音＞每段最後一句＝句尾長音＞其他整句
 const qzGrpAll=()=>{try{return JSON.parse(qzLS('scene-qgrp')||'{}')||{}}catch(e){return {}}};
@@ -105,6 +106,7 @@ function qzBank(){const pool=qzPool(),pa=qzAnalyze(),out=[],L=getLines(),ent=new
     for(let k=sec+1;k<=s;k++)out.push(qzQ('M'+k));sec=Math.max(sec,s);
     if(ent.has(g))out.push(qzQ('B'+g));
     out.push(qzQ('Y'+g));
+    if(qzNcOk(g))out.push(qzQ('N'+g));
     const t=pa&&pa.jump[g]?'j':H.includes(g)?'h':firstOf(g)?'f':lastOf(g)?'t':'';out.push(qzQ('L'+g+t));
     if(lastOf(g)&&qzLines(s).length>=2){qzGrps(s).forEach(([a,b])=>out.push(qzQ(`P${s}.${a}-${b}`)));out.push(qzQ('P'+s))}});
   for(let k=sec+1;k<SCENES[key].steps.length;k++)out.push(qzQ('M'+k));
@@ -347,7 +349,7 @@ function qzMkPut(q,lk,f){const [li,ci]=lk.split(':').map(Number),{A,c}=qzW(q.cat
 const qzLineHasMk=(cat,g)=>{const {c}=qzW(cat),pre=g+':';return Object.keys(c.mk).some(k=>k.startsWith(pre))||Object.keys(c.kz||{}).some(k=>k.startsWith(pre))||Object.keys(c.pn).some(k=>k.startsWith(pre))};
 function qzMarksTxt(q,r0){const r0b=qzMkOf(q),r={mk:Object.assign({},r0b.mk)};Object.keys(r0b.kz).forEach(k=>{if(!r.mk[k])r.mk[k]='k'});const _u=0,L=qzText(q),MK=QMARKS[q.cat]||[],out=[];Object.keys(r.mk||{}).sort((x,y)=>{const [a,b]=x.split(':').map(Number),[c,d]=y.split(':').map(Number);return a-c||b-d}).forEach(k=>{
   const [li,ci]=k.split(':').map(Number),ch=[...(L[li]||'')][ci],M=MK.find(m=>m[0]===r.mk[k]);if(ch&&M)out.push({li,ci,ch,M})});return out}
-function qzLabel(q){const sc=SCENES[key],A=qzAllLines();if(q.cat==='map')return `第 ${q.s+1} 段・${sc.steps[q.s].sec}`;if(q.l!=null)return A[q.l]||'';if(q.R)return `Part ${q.s0+1}–${q.s+1}`;return sc.steps[q.s].sec+(q.a?`・第 ${q.a}–${q.b} 句`:'')}
+function qzLabel(q){const sc=SCENES[key],A=qzAllLines();if(q.cat==='map'&&q.w)return '🔎 '+(A[q.l]||'');if(q.cat==='map')return `第 ${q.s+1} 段・${sc.steps[q.s].sec}`;if(q.l!=null)return A[q.l]||'';if(q.R)return `Part ${q.s0+1}–${q.s+1}`;return sc.steps[q.s].sec+(q.a?`・第 ${q.a}–${q.b} 句`:'')}
 function qzTag(q,r){if(q.cat==='pitch')return (q.R?'幾段連唱・':q.a?'幾句連唱・':q.t?QTYPE[q.t].n+'・':'')+QMODE[r.m||q.m].v;return ''}
 // 三頁共用的頂列：左邊固定三個分頁（題組首頁｜題目｜成績單，現在在哪頁就亮哪個），中間標題，最右邊 ✕ 結束
 function qzNav(cur,title,right){qzXBtn();const last=qzLastAll()[key],hasQ=!!(Q.list&&Q.list.length)||!!(last&&last.ids&&last.ids.length);
@@ -378,9 +380,9 @@ function qzHomeHtml(){const sc=SCENES[key],bank=Q.bank||(Q.bank=qzBank()),last=q
   const wr=!!Q.wo,prow=(part,label,l,sm)=>wr&&sm&&!l.length?'':`<div class="qz-pr${sm?' sm':''}"><span data-q="psum" data-part="${part}" class="qz-psum">${label}<small>${wr?`${l.length} 題要再考`:qzDoneN(l)?(sm?`${qzDoneN(l)}/${l.length}`:`做過 ${qzDoneN(l)}/${l.length}`):`${l.length} 題`}</small></span><em data-q="psum" data-part="${part}" class="qz-psum">${wr?'':`⭐ ${qzPct(l)}% `}›</em>${btns(part,l.length,sm)}</div>`;
   return `${qzNav('home','🎯 '+esc(sc.title))}${(()=>{try{const g=JSON.parse(localStorage.getItem('scene-loadlog')||'null');if(!g||g.song!==key||!g.log.length)return '';const sec=parseFloat(g.log[g.log.length-1]);if(!(sec>5))return '';return `<details class="qz-ll"><summary>⏱ 上次打開題組花了 ${Math.round(sec)} 秒（點開看慢在哪，截圖給 Claude）</summary><pre>${esc(g.log.join('\n'))}</pre></details>`}catch(e){return ''}})()}<div class="qz-h2"><span class="qz-n">選上面的卷、下面的 Part 開始考・做過＝有選「這題的結果」・⭐＝選了「準」的比例・點 ⭐ 看那份成績單</span></div>
   <div class="qz-home2"><div class="qz-crs2">${rows}</div>${last&&last.ids&&last.ids.length?`<button class="qz-cont" data-q="cont">繼續測驗<small>${esc(qzPaperName(last))}・第 ${last.i+1} / ${last.ids.length} 題</small></button>`:''}</div>
-    <div class="qz-parts">${(()=>{const W=qzPaperList(hc,'all',1).filter(q=>{const r=qzLatest()[qzBase(q.id)];return r==='some'||r==='bad'}),wk=Q.wk||'all',kinds=hc==='pitch'||hc==='all';
+    <div class="qz-parts">${(()=>{const W=qzPaperList(hc,'all',1).filter(q=>{const r=qzLatest()[qzBase(q.id)];return r==='some'||r==='bad'}),wk=Q.wk||'all',kinds=hc==='pitch'||hc==='all'||hc==='map',KN=hc==='map'?{whole:'猜下一段',line:'🔎 歌詞猜段落'}:QKIND;
         const pool=Q.wo?W:qzPaperList(hc,'all',1);
-        return `<div class="qz-wk"><button data-q="wo" data-v="0" class="${Q.wo?'':'on'}">全部題目</button><button data-q="wo" data-v="1" class="wr${Q.wo?' on':''}"${W.length?'':' disabled'}>❌ 只考錯題<small>${W.length}</small></button>${kinds?`<span class="sep"></span>${[['all','全部題型',pool.length],...Object.keys(QKIND).map(k=>[k,QKIND[k],pool.filter(q=>qzKind(q)===k).length])].map(([k,n,c])=>`<button data-q="wk" data-k="${k}" class="${k===wk?'on':''}"${c?'':' disabled'}>${n}<small>${c}</small></button>`).join('')}`:''}</div>${Q.wo?'<p class="qz-n">錯題＝最近一次選了「△」或「✗」，之後選到「✓」才會離開</p>':''}`})()}
+        return `<div class="qz-wk"><button data-q="wo" data-v="0" class="${Q.wo?'':'on'}">全部題目</button><button data-q="wo" data-v="1" class="wr${Q.wo?' on':''}"${W.length?'':' disabled'}>❌ 只考錯題<small>${W.length}</small></button>${kinds?`<span class="sep"></span>${[['all','全部題型',pool.length],...Object.keys(KN).map(k=>[k,KN[k],pool.filter(q=>qzKind(q)===k).length])].map(([k,n,c])=>`<button data-q="wk" data-k="${k}" class="${k===wk?'on':''}"${c?'':' disabled'}>${n}<small>${c}</small></button>`).join('')}`:''}</div>${Q.wo?'<p class="qz-n">錯題＝最近一次選了「△」或「✗」，之後選到「✓」才會離開</p>':''}`})()}
       ${all.length?prow('all','整份',all)+(()=>{const mu=(hc==='pitch'||hc==='all')&&!Q.wo,colOf=qzColOf();return qzPartCols(parts,p=>prow(p,`<b>${p+1}</b>${esc(sc.steps[p].sec)}`,qzPaperList(hc,p),1),mu?c=>qzMListCol(c,colOf):null)+(mu?qzMultiHtml(colOf):'')})():`<p class="qz-tip">${Q.wo?'目前沒有錯題 🎉':'這首還沒貼歌詞或還沒逐句對拍，出不了題。'}</p>`}</div>`}
 // 題組首頁的 Part：照歌詞「一頁」排版分欄（每一輪一欄），排不出來就一欄
 function qzTocPos(){const sc=SCENES[key];try{return typeof tocGrid==='function'&&typeof blocks!=='undefined'&&blocks.length===sc.steps.length?tocGrid():null}catch(e){return null}}
@@ -472,6 +474,16 @@ function qzRender(){
     const pv=q.l>0?A[q.l-1]:'';title+='<small>・自己進來</small>';tip='伴奏會從這句前幾秒開始放，妳要在對的那一拍自己開口。錄完用「輪流比」聽原唱和妳是不是同一刻開口。';
     steps=`${recB(1,'⏺ 跟伴奏錄：自己準時進來')}${cmp(2)}<div class="qz-st"><b>3</b><button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':'▶ 聽原唱怎麼進'}</button></div>`;
     right=`${pv?`<p class="qz-prev">上一句：${esc(pv)}</p>`:''}<div class="qz-lyr one"><p class="qz-entry"><b>${esc([...A[q.l]][0]||'')}</b>${esc([...A[q.l]].slice(1).join(''))}</p></div><p class="qz-leg">第一個字要準時：慢半拍、搶太早都算沒過。</p>`;
+  }else if(q.cat==='map'&&q.w){
+    const M=qzMc(q),done=!!M.done,O=qzNcOpts(q),A=qzNcAns(q),line=qzAllLines()[q.l]||'';title='這句在哪一段？';tip='看這句歌詞，選它是第幾段（重複出現的每一段都要選）、什麼段落、對應物、感覺字，再按對答案。';
+    steps=`<div class="qz-st"><b>1</b><span>看右邊這句歌詞，先不要聽</span></div>
+      <div class="qz-st"><b>2</b><span>在右邊選：第幾段、段落、對應物、感覺字</span></div>
+      <div class="qz-st"><b>3</b>${done?'<button data-q="mcre">↺ 重新作答</button>':'<button data-q="mcchk" class="go">👀 對答案</button>'}<button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':'▶ 聽這句'}</button></div>`;
+    const okOf=(k,v)=>k==='part'?A.part.includes(+v):k==='spot'?A.spotAny.has(v):A[k].has(v);
+    const row=(k,lab,list,multi,lb)=>list.length?`<div class="mr"><span class="ml">${lab}</span><span class="mo">${list.map(v=>{const pick=multi?M[k].includes(String(v)):M[k]===String(v),right=k==='spot'?false:okOf(k,v);const rs=k==='spot'?(qzNcSpotOk(q,M)?M.spot:(A.spots[0]||[])).includes(v):right;const st=done?(rs?' ok':pick?' bad':''):(pick?' on':'');return `<button data-q="mc" data-k="${k}" data-v="${esc(String(v))}" class="${st}${done&&pick?' pk':''}">${lb?lb(v):esc(String(v))}</button>`}).join('')}</span></div>`:'';
+    right=`<div class="qz-lyr one"><p class="qz-ncl">「${esc(line)}」</p></div>
+      <div class="qz-mc">${row('part','第幾段<small>可複選</small>',O.part,1,v=>`${v+1}`)}${row('sec','段落',O.sec)}${row('spot','對應物<small>可複選</small>',O.spot,1)}${row('word','感覺字',O.word)}
+      ${done?`<p class="mres ${M.err?M.err>1?'bad':'mid':'ok'}">${M.err?`錯 ${M.err} 個，綠色是正確答案`:'✓ 全對！'}　<small>出現在 ${A.part.map(k=>`第 ${k+1} 段（${esc(sc.steps[k].sec)}・${esc(sc.steps[k].word)}）`).join('、')}</small></p>`:''}</div>`;
   }else{
     const sts=sc.steps,prev=sts.slice(0,q.s);title=`第 ${q.s+1} 段是？`;tip=(q.s?'聽上一段的結尾，':'聽前奏，')+'想下一段是什麼，在右邊四排各選一個（對應物可以選好幾個），再按對答案。';
     const M=qzMc(q),done=!!M.done;
@@ -572,8 +584,8 @@ app.addEventListener('click',e=>{
   else if(a==='qsw'){const A=qzSwAll(),B=A[key]=A[key]||{},d=+t.dataset.d,v=d?Math.round(((B[q.l]||0)+d*.1)*10)/10:0;if(v)B[q.l]=v;else delete B[q.l];qzLS('scene-qsw',JSON.stringify(A));const la=Q.act==='lplayq'?'lplayq':'lplayv';sStop();Q.act='';qzFocus();qzPlayV(q,false,la);qzHint(v?`人聲提早 ${(-v).toFixed(1)} 秒關掉`.replace('提早 -','晚 '):'回到自動的切換點');return}
   else if(a==='lplay'){const [x,y]=qzLineRange(q.l),pv=getLines()[q.l-1],from=pv!=null&&pv<x&&x-pv<12?pv-.3:x-4;qzPlay('lplay',[qzBack()],from,y+.5)}
   else if(a==='rev'){Q.rev=!Q.rev;qzRender()}
-  else if(a==='mc'){const M=qzMc(q);if(M.done)return;const k=t.dataset.k,v=t.dataset.v;if(k==='spot'){M.spot=M.spot.includes(v)?M.spot.filter(x=>x!==v):M.spot.concat(v)}else M[k]=M[k]===v?'':v;qzRender()}
-  else if(a==='mcchk'){const M=qzMc(q);if(!M.sec&&!M.spot.length&&!M.word&&!M.line){qzHint('先在右邊選答案');return}qzMcCheck(q);qzRender()}
+  else if(a==='mc'){const M=qzMc(q);if(M.done)return;const k=t.dataset.k,v=t.dataset.v;if(k==='spot'||k==='part'){M[k]=M[k].includes(v)?M[k].filter(x=>x!==v):M[k].concat(v)}else M[k]=M[k]===v?'':v;qzRender()}
+  else if(a==='mcchk'){const M=qzMc(q);if(!M.sec&&!M.spot.length&&!M.word&&!M.line&&!M.part.length){qzHint('先在右邊選答案');return}qzMcCheck(q);qzRender()}
   else if(a==='mcre'){Q.mc=null;qzSet(q.id,{res:null});qzRender()}
   else if(a==='mprev'){const [x]=secRange(q.s);qzPlay('mprev',qzOrig(),q.s?x-6:0,x+.05)}
   else if(a==='mplay'){const [x,y]=secRange(q.s);qzPlay('mplay',qzOrig(),x-.3,Math.min(y,x+8))}
@@ -706,7 +718,7 @@ app.addEventListener('input',e=>{const t=e.target;if(!Q||t.dataset.q!=='note'||!
 .qz-blank{font-size:30px;letter-spacing:.12em;color:rgba(255,255,255,.35)}.qz-blank small{white-space:nowrap;font-size:12px;letter-spacing:0;margin-left:10px;color:var(--muted)}
 .qz-entry b{color:var(--glow);font-size:1.25em;border-bottom:3px solid var(--glow)}
 .qz-chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;font-size:13px;color:var(--muted)}.qz-chain span{border:1px solid var(--line);border-radius:99px;padding:3px 10px}.qz-chain span.cur{border-color:var(--glow);color:var(--glow);font-weight:700}.qz-chain i{font-style:normal}
-.qz-mc .mr{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px}.qz-mc .ml{flex:0 0 74px;font-size:13px;color:var(--muted);padding-top:8px;line-height:1.2}.qz-mc .ml small{display:block;font-size:11px;opacity:.75}.qz-mc .mo{display:flex;flex-wrap:wrap;gap:6px}#s-quiz .qz-mc .mo button{padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--text,#eee);font-size:15px}#s-quiz .qz-mc .mo button.ln{border-radius:10px;font-size:16px;text-align:left}#s-quiz .qz-mc .mo button.on{background:#f2c27b;color:#2a1c06;border-color:#f2c27b}#s-quiz .qz-mc .mo button.ok{background:rgba(110,200,150,.35);border-color:#6ec896}#s-quiz .qz-mc .mo button.bad{background:rgba(232,111,111,.3);border-color:#e86f6f;text-decoration:line-through}#s-quiz .qz-mc .mo button.ok.pk{box-shadow:0 0 0 2px #6ec896}.qz-mc .mly{margin-top:10px;padding:10px 14px;border-left:3px solid #f2c27b;background:rgba(0,0,0,.25);border-radius:8px}.qz-mc .mly p{margin:2px 0;font-size:18px;line-height:1.5}.qz-mc .mres{margin-top:6px;font-size:15px}.qz-mc .mres.ok{color:#6ec896}.qz-mc .mres.mid{color:#f2c27b}.qz-mc .mres.bad{color:#e86f6f}.qz-mc .mres small{color:var(--muted);margin-left:6px}.qz-ans b{color:var(--glow);font-size:30px;margin-right:12px}.qz-ans small{font-size:14px;color:var(--muted)}
+.qz-mc .mr{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px}.qz-mc .ml{flex:0 0 74px;font-size:13px;color:var(--muted);padding-top:8px;line-height:1.2}.qz-mc .ml small{display:block;font-size:11px;opacity:.75}.qz-mc .mo{display:flex;flex-wrap:wrap;gap:6px}#s-quiz .qz-mc .mo button{padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--text,#eee);font-size:15px}#s-quiz .qz-mc .mo button.ln{border-radius:10px;font-size:16px;text-align:left}#s-quiz .qz-mc .mo button.on{background:#f2c27b;color:#2a1c06;border-color:#f2c27b}#s-quiz .qz-mc .mo button.ok{background:rgba(110,200,150,.35);border-color:#6ec896}#s-quiz .qz-mc .mo button.bad{background:rgba(232,111,111,.3);border-color:#e86f6f;text-decoration:line-through}#s-quiz .qz-mc .mo button.ok.pk{box-shadow:0 0 0 2px #6ec896}.qz-ncl{font-size:30px!important;color:var(--glow);letter-spacing:2px}.qz-mc .mly{margin-top:10px;padding:10px 14px;border-left:3px solid #f2c27b;background:rgba(0,0,0,.25);border-radius:8px}.qz-mc .mly p{margin:2px 0;font-size:18px;line-height:1.5}.qz-mc .mres{margin-top:6px;font-size:15px}.qz-mc .mres.ok{color:#6ec896}.qz-mc .mres.mid{color:#f2c27b}.qz-mc .mres.bad{color:#e86f6f}.qz-mc .mres small{color:var(--muted);margin-left:6px}.qz-ans b{color:var(--glow);font-size:30px;margin-right:12px}.qz-ans small{font-size:14px;color:var(--muted)}
 .qz-lyr span.focus{box-shadow:inset 0 -3px 0 var(--glow)}
 .qz-lyr span.x,.qz-leg .x,.qz-words .x{background:rgba(232,128,111,.38)}
 @media (max-width:820px){.qz-home{grid-template-columns:1fr}.qz-b{grid-template-columns:1fr;gap:10px}.qz-modes{margin-left:0}.qz-lyr p{font-size:19px}#s-quiz{padding:10px 12px}.qz-dots{order:5;flex-basis:100%}.qz-r{order:-1}.qz-blank{font-size:20px;letter-spacing:.06em}.qz-lyr.one p{font-size:24px}.qz-ans b{font-size:24px}.qz-lyr p{font-size:18px;line-height:1.5}}
@@ -727,8 +739,17 @@ const qzShf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Mat
 function qzMcOpts(q){const M=qzMc(q);if(M.opts)return M.opts;const sc=SCENES[key],sts=sc.steps,u=a=>[...new Set(a.filter(Boolean))],A=qzMcAns(q);
   const fl=qzShf(u(sts.map((_,i)=>qzLines(i)[0])).filter(x=>x!==A.line)).slice(0,3);
   return M.opts={sec:qzShf(u(sts.map(x=>x.sec))),spot:qzShf(u(Object.values(sc.spots||{}).map(x=>x.name))),word:qzShf(u(sts.map(x=>x.word))),line:qzShf([A.line,...fl].filter(Boolean))}}
-function qzMc(q){if(!Q.mc||Q.mc.id!==q.id)Q.mc={id:q.id,sec:'',spot:[],word:'',line:'',done:false,err:0};return Q.mc}
-function qzMcCheck(q){const M=qzMc(q),A=qzMcAns(q),O=qzMcOpts(q);let e=0;if(O.sec.length&&M.sec!==A.sec)e++;if(O.spot.length&&[...M.spot].sort().join()!==[...A.spot].sort().join())e++;if(O.word.length&&M.word!==A.word)e++;if(O.line.length&&M.line!==A.line)e++;M.done=true;M.err=e;qzSet(q.id,{res:e?e>1?'bad':'some':'ok'})}
+// 🔎 歌詞猜段落：同一句出現在好幾段（第一輪、第二輪的副歌），第幾段要全部選到；段落／對應物／感覺字符合其中任何一段就算對
+const qzNcParts=g=>{const t=qzNorm(qzAllLines()[g]||'');return SCENES[key].steps.map((_,k)=>k).filter(k=>qzLines(k).some(x=>qzNorm(x)===t))};
+function qzNcOk(g){const A=qzAllLines(),t=qzNorm(A[g]||'');if(t.length<3)return false;for(let i=0;i<g;i++)if(qzNorm(A[i])===t)return false;return true}
+function qzNcAns(q){const sc=SCENES[key],sp=sc.spots||{},P=qzNcParts(q.l);const spots=P.map(k=>[].concat(sc.steps[k].spot||[]).map(x=>(sp[x]||{}).name).filter(Boolean));
+  return {part:P,sec:new Set(P.map(k=>sc.steps[k].sec)),word:new Set(P.map(k=>sc.steps[k].word)),spots,spotAny:new Set(spots.flat())}}
+const qzNcSpotOk=(q,M)=>{const A=qzNcAns(q),m=[...M.spot].sort().join();return A.spots.some(st=>[...st].sort().join()===m)};
+function qzNcOpts(q){const M=qzMc(q);if(M.opts)return M.opts;const sc=SCENES[key],sts=sc.steps,u=a=>[...new Set(a.filter(Boolean))];
+  return M.opts={part:sts.map((_,k)=>k).filter(k=>qzLines(k).length),sec:qzShf(u(sts.map(x=>x.sec))),spot:qzShf(u(Object.values(sc.spots||{}).map(x=>x.name))),word:qzShf(u(sts.map(x=>x.word)))}}
+function qzMc(q){if(!Q.mc||Q.mc.id!==q.id)Q.mc={id:q.id,sec:'',spot:[],word:'',line:'',part:[],done:false,err:0};return Q.mc}
+function qzMcCheck(q){if(q.w){const M=qzMc(q),A=qzNcAns(q);let e=0;if([...M.part].map(Number).sort((x,y)=>x-y).join()!==A.part.join())e++;if(!A.sec.has(M.sec))e++;if(A.spotAny.size&&!qzNcSpotOk(q,M))e++;if(A.word.size&&!A.word.has(M.word))e++;M.done=true;M.err=e;qzSet(q.id,{res:e?e>1?'bad':'some':'ok'});return}
+  const M=qzMc(q),A=qzMcAns(q),O=qzMcOpts(q);let e=0;if(O.sec.length&&M.sec!==A.sec)e++;if(O.spot.length&&[...M.spot].sort().join()!==[...A.spot].sort().join())e++;if(O.word.length&&M.word!==A.word)e++;if(O.line.length&&M.line!==A.line)e++;M.done=true;M.err=e;qzSet(q.id,{res:e?e>1?'bad':'some':'ok'})}
 // 🎤 前一句有人聲帶：人聲在哪裡關掉，她可以自己往前往後調（存 scene-qsw {song:{行:秒}}，負的＝早一點）
 const qzSwAll=()=>{try{return JSON.parse(qzLS('scene-qsw')||'{}')||{}}catch(e){return {}}};
 const qzSwOff=l=>+((qzSwAll()[key]||{})[l]||0);
@@ -829,7 +850,7 @@ const QPCAT={pitch:'🎯 音準',lyr:'📝 歌詞',beat:'🥁 進拍',map:'🗺 
 function qzPlanCat(){let c=Q&&Q.planCat||(Q&&(Q.home||Q.sim)?Q.hc:Q&&Q.paper&&Q.paper.cat)||'pitch';return QPCAT[c]?c:'pitch'}
 const qzPlanKey=()=>{const c=qzPlanCat();return c==='pitch'?key:key+'|'+c};
 function qzPlanDefault(){const sc=SCENES[key],ks=sc.steps.map((_,k)=>k).filter(k=>qzLines(k).length);const pos=qzTocPos(),colOf=p=>pos&&pos[p]?pos[p].c:0,cat=qzPlanCat();
-  if(cat==='map')return ['整首架構（照順序）','整首架構（隨機）'];
+  if(cat==='map')return ['整首架構（照順序）','整首架構（隨機）','歌詞猜段落（隨機）'];
   if(cat!=='pitch'){const cols={};ks.forEach(k=>{(cols[colOf(k)]=cols[colOf(k)]||[]).push(k)});const o=[];Object.values(cols).forEach(l=>l.forEach(k=>o.push(`Part ${k+1}`)));return o}
   if(key==='houlai')return ['Part 1 開場','Part 2','Part 3','Part 2–3 連唱','Part 4','Part 5','Part 6','Part 4–6 連唱','Part 7','Part 2–7 連唱','比較：開場、7、9、10（看 🔁 相似段落）','比較：6、8','Part 8–10 連唱','串接：Part 1–2 連唱'];
   const cols={};ks.forEach(k=>{(cols[colOf(k)]=cols[colOf(k)]||[]).push(k)});const o=[];Object.values(cols).forEach(l=>{l.forEach(k=>o.push(`Part ${k+1}`));if(l.length>1)o.push(`Part ${l[0]+1}–${l[l.length-1]+1} 連唱`)});o.push('比較相似段落（看 🔁 相似段落）');return o}
@@ -860,7 +881,7 @@ function qzPlanClick(e){const t=e.target.closest('[data-p]');if(!t||!Q)return;co
   if(a==='clr'){P.rounds[P.cur].done={};qzPlanSave(P);qzPlanDraw();return}
   if(a==='ck'){const x=P.items[+t.dataset.i];if(D[x])delete D[x];else D[x]=qzDay();qzPlanSave(P);qzPlanDraw();return}
   if(a==='sim'){if(S.recd)return;sStop();Q.sim=true;Q.home=false;qzRender();return}
-  if(a==='go'){if(S.recd)return;const it=P.items[+t.dataset.i],m=QPRE.exec(it);if(!m&&/架構/.test(it)){Q.sim=false;sStop();qzBegin('map','all',/隨機/.test(it)?'rand':'seq');return}if(!m)return;const x=+m[1]-1,y=m[2]!=null?+m[2]-1:null;Q.sim=false;sStop();
+  if(a==='go'){if(S.recd)return;const it=P.items[+t.dataset.i],m=QPRE.exec(it);if(!m&&/架構|猜段落/.test(it)){Q.sim=false;sStop();Q.wo=false;Q.wk=/猜段落/.test(it)?'line':'whole';qzBegin('map','all',/隨機/.test(it)?'rand':'seq');return}if(!m)return;const x=+m[1]-1,y=m[2]!=null?+m[2]-1:null;Q.sim=false;sStop();
     if(y==null||y===x||qzPlanCat()!=='pitch'){if(!qzLines(x).length){qzHint('這個 Part 沒有歌詞');return}qzBegin(qzPlanCat(),x,'seq');return}
     const a0=Math.min(x,y),b0=Math.max(x,y);qzGrpSave('R',l=>l.some(g=>g[0]===a0&&g[1]===b0)?l:l.concat([[a0,b0]]));Q.bank=null;qzBegin('pitch','all','seq',[`R${a0}-${b0}`],0)}}
 // 小紙條的項目：按住 ⠿ 上下拖曳
