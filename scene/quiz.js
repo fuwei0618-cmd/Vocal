@@ -142,7 +142,7 @@ function qzRange(q){if(q.t==='s')return qzWholeRange(q.s,q);if(q.cat==='map'||q.
 // 這題要錄的範圍
 function qzRecRange(q){if(q.t==='s')return qzWholeRange(q.s,q);if(q.l==null)return secRange(q.s);const [a,b]=qzLineRange(q.l);if(q.cat==='beat')return [Math.max(0,a-2),a+2.5];if(q.t==='f'&&!(qzRngAll()[key]||{})[q.l])return [a,Math.min(b,a+1.5)];return [a,b]} // 句首題：自動只比開頭 1.5 秒；她自己調過範圍就照她的
 const qzCut=q=>Q&&Q.cut&&Q.cutQ===q.id?Q.cut:null;
-function qzRanges(q){if(qzCut(q))return [qzCut(q)];if(q.l!=null||q.cat==='beat'||q.t==='s')return [qzRange(q)];const L=getLines(),n=qzText(q).length,out=[];for(let li=0;li<n;li++){const g=qzGl(q,li);if(L[g]!=null)out.push(qzLineRange(g))}return out.length?out:[qzRange(q)]}
+function qzRanges(q){if(qzCut(q))return [qzCut(q)];if(q.l!=null||q.cat==='beat'||q.t==='s')return [q.cat==='pitch'?qzRecRange(q):qzRange(q)];const L=getLines(),n=qzText(q).length,out=[];for(let li=0;li<n;li++){const g=qzGl(q,li);if(L[g]!=null)out.push(qzLineRange(g))}return out.length?out:[qzRange(q)]}
 const qLane=id=>S&&S.lanes.find(l=>l.id===id&&(id==='me'||l.buf));
 const qzRef=()=>qLane('vocal')?'vocal':qLane('orig')?'orig':'inst';
 const qzBack=()=>qLane('inst')?'inst':'orig';
@@ -562,7 +562,7 @@ app.addEventListener('click',e=>{
   else if(a==='listen'){const c=qzCut(q);if(c){const run=()=>qzPlay('listen',qzOrig(),c[0]-.05,c[1]+.05);run();if(Q.act)Q.lastRun=run;return}const [x,y]=q.cat==='beat'?qzRange(q):qzRecRange(q);qzPlay('listen',q.cat==='lyr'?[qzRef()]:qzOrig(),q.cat==='beat'?x-2:x-1.5,y+.4)}
   else if(a==='mind')qzMind(q);
   else if(a==='alt'){qzAlt(q);if(Q.act)Q.lastRun=()=>qzAlt(q)}/* 輪流比一直循環，按「⏹ 停」才停 */
-  else if(a==='cmp'){const c=t.dataset.c,run=()=>{const [x,y]=qzCut(q)||qzRange(q),k=qzCut(q)?.05:.5;qzPlay(c,c==='both'?[qzRef(),'me']:c==='ref'?[qzRef()]:['me'],x-k,y+(qzCut(q)?.05:.3))};run();if(qzCut(q)&&Q.act)Q.lastRun=run}
+  else if(a==='cmp'){const c=t.dataset.c,run=()=>{const [x,y]=qzCut(q)||(q.cat==='pitch'?qzRecRange(q):qzRange(q)),k=qzCut(q)?.05:.5;qzPlay(c,c==='both'?[qzRef(),'me']:c==='ref'?[qzRef()]:['me'],x-k,y+(qzCut(q)?.05:.3))};run();if(qzCut(q)&&Q.act)Q.lastRun=run}
   else if(a==='box'){sStop();Q.seq=null;Q.act='';Q.boxing=!Q.boxing;qzRender();if(Q.boxing)qzHint('在下面的波形上，手指從要重複的第一個字拖到最後一個字')}
   else if(a==='topen'){Q.toneOpen=q.id;qzSet(q.id,{hint:1});qzRender();qzHint('點字聽那個音；對準了就收起來，回去跟原唱比')}
   else if(a==='tclose'){Q.toneOpen=null;Q.toneBad=false;qzSlowStop();Q.act='';qzRender()}
