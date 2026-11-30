@@ -6,6 +6,7 @@ let Q=null;
 const QMODE={
   sing:{n:'🎤 唱',v:'唱',t:'照平常唱：歌詞加旋律一起測，看咬字時音會不會跑。'},
   hum:{n:'🎵 哼',v:'哼',t:'用哼的（嗯～），不唱詞：只剩旋律，最容易聽出音高準不準。'},
+  solo:{n:'🤫 清唱',v:'清唱',t:'前一句放原唱帶妳進來，輪到這句全部安靜（伴奏也沒有），妳自己清唱；錄完比一比，看音有沒有跑掉。'},
   mind:{n:'🧠 腦內',v:'腦內唱',t:'原曲會在這裡消音，妳在心裡繼續唱；聲音回來那一刻，聽自己還在不在音上。'}};
 const QCAT={
   pitch:{n:'🎯 音準',res:{ok:'✓ 準',some:'△ 低空飛過',bad:'✗ 不及格'},sc:['準','低空飛過','不及格'],pass:'不準的字不超過 2 個'},
@@ -48,7 +49,7 @@ function qzGrpAuto(q){const L=getLines(),[,sb]=secRange(q.s),o=lineOff(q.s),g0=o
   let e=L[g1+1];if(e==null||e<=a||secOfLine(g1+1)!==q.s)e=sb;return [a,qzTrimEnd(a,e)]}
 function qzMultiAuto(q){return [qzWholeAuto(q.s0)[0],qzWholeAuto(q.s)[1]]}
 function qzWholeRange(sec,q){const o=(qzRngAll()[key]||{})[q&&(q.a||q.R)?qzRk(q):'S'+sec];if(o&&o.length===2&&o[1]>o[0])return o;return q&&q.R?qzMultiAuto(q):q&&q.a?qzGrpAuto(q):qzWholeAuto(sec)}
-const qzRk=q=>q.l!=null?q.l:q.R?'R'+q.s0+'-'+q.s:q.a?'S'+q.s+'.'+q.a+'-'+q.b:'S'+q.s,qzRAuto=q=>q.l!=null?qzLineAuto(q.l):q.R?qzMultiAuto(q):q.a?qzGrpAuto(q):qzWholeAuto(q.s),qzRCur=q=>q.l!=null?qzLineRange(q.l):qzWholeRange(q.s,q);
+const qzRk=q=>q.l!=null?q.l:q.R?'R'+q.s0+'-'+q.s:q.a?'S'+q.s+'.'+q.a+'-'+q.b:'S'+q.s,qzRAuto=q=>q.l!=null?qzLineAuto(q.l):q.R?qzMultiAuto(q):q.a?qzGrpAuto(q):qzWholeAuto(q.s),qzRCur=q=>q.l!=null?(q.t==='f'?qzRecRange(q):qzLineRange(q.l)):qzWholeRange(q.s,q);
 function qzLineRange(g){const o=(qzRngAll()[key]||{})[g];if(o&&o.length===2&&o[1]>o[0])return o;return qzLineAuto(g)}
 // 每段開頭、或前面空很久的句子＝要自己進拍的地方
 function qzEntries(){const L=getLines();return qzPool().filter(g=>g===0||L[g-1]==null||secOfLine(g)!==secOfLine(g-1)||L[g]-qzLineRange(g-1)[0]>6)}
@@ -139,7 +140,7 @@ function qzRange(q){if(q.t==='s')return qzWholeRange(q.s,q);if(q.cat==='map'||q.
   if(q.t==='f')return [a,Math.min(b,a+1.5)];
   return [a,b]}
 // 這題要錄的範圍
-function qzRecRange(q){if(q.t==='s')return qzWholeRange(q.s,q);if(q.l==null)return secRange(q.s);const [a,b]=qzLineRange(q.l);if(q.cat==='beat')return [Math.max(0,a-2),a+2.5];if(q.t==='f')return [a,Math.min(b,a+1.5)];return [a,b]}
+function qzRecRange(q){if(q.t==='s')return qzWholeRange(q.s,q);if(q.l==null)return secRange(q.s);const [a,b]=qzLineRange(q.l);if(q.cat==='beat')return [Math.max(0,a-2),a+2.5];if(q.t==='f'&&!(qzRngAll()[key]||{})[q.l])return [a,Math.min(b,a+1.5)];return [a,b]} // 句首題：自動只比開頭 1.5 秒；她自己調過範圍就照她的
 const qzCut=q=>Q&&Q.cut&&Q.cutQ===q.id?Q.cut:null;
 function qzRanges(q){if(qzCut(q))return [qzCut(q)];if(q.l!=null||q.cat==='beat'||q.t==='s')return [qzRange(q)];const L=getLines(),n=qzText(q).length,out=[];for(let li=0;li<n;li++){const g=qzGl(q,li);if(L[g]!=null)out.push(qzLineRange(g))}return out.length?out:[qzRange(q)]}
 const qLane=id=>S&&S.lanes.find(l=>l.id===id&&(id==='me'||l.buf));
@@ -254,7 +255,7 @@ function qzMind(q){const L=getLines();
   const [a,b]=secRange(q.s),off=lineOff(q.s),n=qzLines(q.s).length,t=[];for(let i=0;i<n;i++)t.push(L[off+i]);
   /* 整段都消音（只剩伴奏），唱完後原唱回來對對看 */const t0=t[0]!=null?Math.min(t[0]-.05,qzOnset(t[0])):a,w=[t0,b-.1];qzPlay('mind',qzOrig(),a-1.5,b+2.5,w)}
 function qzRec(q){qzSlowStop();if(S.recd){sRecStop();return}const [x,y]=qzCut(q)||qzRecRange(q);/* 有框選就只錄框起來那段 */sStop();Q.seq=null;// 接唱：前奏放原唱（有人聲）帶妳進來，輪到妳就只剩伴奏；句首音題只放伴奏，練自己找音
-  const sw=q.t!=='f'&&q.cat!=='beat'&&qLane('inst')&&qLane('orig');qzHear([sw?'orig':qzBack()]);Q.swAt=sw?Math.max(0,Math.min(x,qzOnset(q.l!=null?qzLineRange(q.l)[0]:x))):null;S.sel=[x,y];S.loop=true;S.stopAt=0;S.pos=x;Q.act='';
+  const solo=q.cat==='pitch'&&(qzGet(q.id).m||q.m)==='solo'&&!!qLane('orig'),sw=solo||(q.t!=='f'&&q.cat!=='beat'&&qLane('inst')&&qLane('orig'));Q.swMute=solo;qzHear([sw?'orig':qzBack()]);Q.swAt=sw?Math.max(0,Math.min(x,qzOnset(q.l!=null?qzLineRange(q.l)[0]:x))):null;S.sel=[x,y];S.loop=true;S.stopAt=0;S.pos=x;Q.act='';
   // 一定唱到題目結尾就自動停（不靠段落長度判斷）
   Q.recR=[x,y];S.pre=4;sRecStart().then(()=>{S.pre=0;const r=S&&S.recd;if(!r)return qzRender();r.until=Math.min(S.dur,y+.5);
     // 保險：畫面時間沒在走（iPad 背景/省電）也照真實秒數停
@@ -323,7 +324,7 @@ function qzTdel(){qzCutDraw();{const d=document.getElementById('studio');let u=d
   const ln=d.querySelector('.s-lane.me');if(ln){const r=ln.getBoundingClientRect();b.style.top=(r.top+8)+'px'}b.hidden=false}
 // 錄音室每一格畫面會叫這個：腦內唱的消音、亮目前這一句；p<0＝播完了
 function qzTick(p){
-  if(Q&&Q.swAt!=null&&(S.recd||Q.act==='lplayv'||Q.act==='lplayq')&&p>=Q.swAt-.05){Q.swAt=null;qzHearFade(Q.act==='lplayq'&&!S.recd?[]:[qLane('inst')?'inst':qzBack()])}
+  if(Q&&Q.swAt!=null&&(S.recd||Q.act==='lplayv'||Q.act==='lplayq')&&p>=Q.swAt-.05){Q.swAt=null;qzHearFade((Q.act==='lplayq'&&!S.recd)||(S.recd&&Q.swMute)?[]:[qLane('inst')?'inst':qzBack()])}
   if(!Q||Q.sum)return;const el=document.getElementById('s-quiz');if(!el)return;
   if(p<0){el.classList.remove('hush');Q.mute=null;if(Q.seq&&Q.seq.length&&Q.act){setTimeout(()=>{if(Q&&Q.seq)qzNext()},350);return}
     if(Q.lastRun){const f=Q.lastRun;Q.seq=null;setTimeout(()=>{if(Q&&Q.lastRun===f){f();Q.lastRun=f}},400);return}Q.seq=null;Q.act='';Q.who='';qzRender();return}
@@ -437,7 +438,7 @@ function qzRender(){
   const cutC=qzCut(q),tools=!recd&&(q.cat==='pitch'||q.cat==='beat')?`<div class="qz-tools">
     ${q.t==='s'&&!q.R?qzGrpRow(q):''}
     ${qzToneRow(q)}
-    ${(q.l!=null||q.t==='s')&&q.cat==='pitch'&&!cutC?(()=>{const [ra,rb]=qzRCur(q),own=!!(qzRngAll()[key]||{})[qzRk(q)];return `<div class="qz-tr"><span class="qz-tl">${q.t==='s'?'這段範圍':'這題範圍'}</span><span class="qz-tg">開頭</span><button data-q="qrng" data-e="0" data-d="-1">◀</button><button data-q="qrng" data-e="0" data-d="1">▶</button>${q.t==='f'?`<span class="qz-tg">${mmss(ra)}.${Math.floor(ra*10)%10} 起・句首題只比開頭 1.5 秒</span>`:`<span class="qz-tg">結尾</span><button data-q="qrng" data-e="1" data-d="-1">◀</button><button data-q="qrng" data-e="1" data-d="1">▶</button><span class="qz-tg">${mmss(ra)}.${Math.floor(ra*10)%10}–${mmss(rb)}.${Math.floor(rb*10)%10}</span>`}${own?'<button data-q="qrng0" class="qz-sr">還原</button>':''}</div>`})():''}
+    ${(q.l!=null||q.t==='s')&&q.cat==='pitch'&&!cutC?(()=>{const [ra,rb]=qzRCur(q),own=!!(qzRngAll()[key]||{})[qzRk(q)];return `<div class="qz-tr"><span class="qz-tl">${q.t==='s'?'這段範圍':'這題範圍'}</span><span class="qz-tg">開頭</span><button data-q="qrng" data-e="0" data-d="-1">◀</button><button data-q="qrng" data-e="0" data-d="1">▶</button><span class="qz-tg">結尾</span><button data-q="qrng" data-e="1" data-d="-1">◀</button><button data-q="qrng" data-e="1" data-d="1">▶</button><span class="qz-tg">${mmss(ra)}.${Math.floor(ra*10)%10}–${mmss(rb)}.${Math.floor(rb*10)%10}</span>${own?'<button data-q="qrng0" class="qz-sr">還原</button>':''}</div>`})():''}
     <div class="qz-tr"><span class="qz-tl">速度</span><div class="qz-seg qz-spd">${[-.1,-.05].map(d=>`<button data-q="spd" data-d="${d}" ${qzSpeed()+d<.299?'disabled':''}>${d}</button>`).join('')}<b class="qz-sv">${qzSpeed()===1?'原速':qzSpeed().toFixed(2)+'×'}</b>${[.05,.1].map(d=>`<button data-q="spd" data-d="${d}" ${qzSpeed()+d>1.001?'disabled':''}>+${d}</button>`).join('')}</div>${qzSpeed()<1?'<button data-q="spd" data-d="9" class="qz-sr">原速</button>':''}<button data-q="box" class="qz-boxb${Q.boxing?' on':''}">${Q.boxing?'在下面波形上拖一段…':'✂️ 框選幾個字'}</button></div>
 
     ${cutC?`<div class="qz-tr"><span class="qz-tl">框選範圍</span><span class="qz-tg">開頭</span><button data-q="cutn" data-e="0" data-d="-1">◀</button><button data-q="cutn" data-e="0" data-d="1">▶</button><span class="qz-tg">結尾</span><button data-q="cutn" data-e="1" data-d="-1">◀</button><button data-q="cutn" data-e="1" data-d="1">▶</button><span class="qz-tg">${cutC[0].toFixed(1)}–${cutC[1].toFixed(1)} 秒</span><button data-q="uncut">✕ 取消框選</button></div>`:''}</div>`:'';
@@ -451,8 +452,8 @@ function qzRender(){
     steps=m==='mind'?`<div class="qz-st"><b>1</b><button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':q.l!=null?'▶ 先聽原曲這句':'▶ 先聽原曲這段'}</button></div>
       <div class="qz-st"><b>2</b><button data-q="mind" class="go${on('mind')}">${on('mind')?'⏹ 停':'▶ 開始'}（${q.l!=null?'這一句會消音':'整段會消音'}）</button></div>
       <div class="qz-st"><b>3</b><span>消音時在心裡繼續唱；聲音回來那一刻，妳還在音上嗎？對不上的字在右邊點它</span></div>`
-     :q.t==='f'?`${recB(1,'⏺ 跟伴奏錄：直接唱第一個字')}${cmp(2)}<div class="qz-st"><b>3</b><button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':'▶ 再聽一次原唱的開頭'}</button></div>`
-     :`<div class="qz-st"><b>1</b><button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':q.l!=null?'▶ 先聽原曲這句':'▶ 先聽原曲這段'}</button></div>${recB(2,`⏺ 跟伴奏${QMODE[m].v}一次`)}${cmp(3)}`;
+     :q.t==='f'&&m!=='solo'?`${recB(1,'⏺ 跟伴奏錄：直接唱第一個字')}${cmp(2)}<div class="qz-st"><b>3</b><button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':'▶ 再聽一次原唱的開頭'}</button></div>`
+     :`<div class="qz-st"><b>1</b><button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':q.l!=null?'▶ 先聽原曲這句':'▶ 先聽原曲這段'}</button></div>${recB(2,m==='solo'?'⏺ 錄：到這句全靜，清唱一次':`⏺ 跟伴奏${QMODE[m].v}一次`)}${cmp(3)}`;
     right=`<div class="qz-lyr${q.l!=null?' one':''}${q.t==='s'?' many':''}">${qzFoldHtml(q)}${A.length?(q.t==='s'?`<div class="qz-lp">${qzChars(q,r)}</div>`:qzChars(q,r)):`<p class="qz-tip">（這首還沒貼歌詞，就用提示：${esc(st.cue)}）</p>`}</div>
       <p class="qz-leg qz-brush" title="先選筆、再點字">${QMARKS.pitch.map(([k,i,n])=>`<button data-q="brush" data-b="${k}" class="${k}${qzBrush()===k?' on':''}">${i} ${n}</button>`).join('')}<button data-q="brush" data-b="p" class="p${qzBrush()==='p'?' on':''}">🎵 音高</button><button data-q="brush" data-b="e" class="e${qzBrush()==='e'?' on':''}">⌫ 擦掉</button>${nm?`　・已標 ${nm} 個字`:''}</p>`;
   }else if(q.cat==='exam'){
@@ -599,7 +600,7 @@ app.addEventListener('click',e=>{
     const lg=document.querySelector('#s-quiz .qz-leg');if(lg){const W2=qzMkOf(q),n=new Set([...Object.keys(W2.mk),...Object.keys(W2.kz)]).size;lg.lastChild.nodeType===3&&/已標/.test(lg.lastChild.textContent)&&lg.lastChild.remove();if(n)lg.insertAdjacentText('beforeend',`　・已標 ${n} 個字`)}}
   else if(a==='tskip'){document.getElementById('qz-tover')?.remove();if(S.recd)return;const C=QCAT[q.cat]||{};if(Q.qt)Q.qt.show=false;const bad=q.cat==='beat'?null:'bad';if(bad&&!qzGet(q.id).res)qzSet(q.id,{res:bad});if(Q.i<Q.list.length-1)qzGo(Q.i+1);else{Q.sum=true;sStop();qzRender()}return}
   else if(a==='tmore'){document.getElementById('qz-tover')?.remove();if(Q.qt){Q.qt.lim=Q.qt.acc+120;Q.qt.warned=false;Q.qt.show=false}return}
-  else if(a==='qrng'){const A=qzRngAll(),B=A[key]=A[key]||{},rk=qzRk(q),r=(B[rk]||qzRAuto(q)).slice(),e=+t.dataset.e;r[e]=Math.round((r[e]+ +t.dataset.d*.2)*100)/100;if(r[1]-r[0]<.5)return;B[rk]=r;qzLS('scene-qrng',JSON.stringify(A));qzSlowStop();sStop();Q.act='';qzFocus();qzRender();qzHint(`範圍改成 ${r[0].toFixed(1)}–${r[1].toFixed(1)} 秒（每按一下 0.2 秒），先聽原曲、錄音、比一比都會照這個`);return}
+  else if(a==='qrng'){const A=qzRngAll(),B=A[key]=A[key]||{},rk=qzRk(q),r=(B[rk]||(q.t==='f'?qzRecRange(q):qzRAuto(q))).slice(),e=+t.dataset.e;r[e]=Math.round((r[e]+ +t.dataset.d*.2)*100)/100;if(r[1]-r[0]<.5)return;B[rk]=r;qzLS('scene-qrng',JSON.stringify(A));qzSlowStop();sStop();Q.act='';qzFocus();qzRender();qzHint(`範圍改成 ${r[0].toFixed(1)}–${r[1].toFixed(1)} 秒（每按一下 0.2 秒），先聽原曲、錄音、比一比都會照這個`);return}
   else if(a==='qrng0'){const A=qzRngAll();if(A[key])delete A[key][qzRk(q)];qzLS('scene-qrng',JSON.stringify(A));qzFocus();qzRender();return}
   else if(a==='lres'){const P=Q.lpick;if(!P||P.id!==q.id)return;const g=qzGl(q,P.li),cur=qzLatest()['L'+g]||null,v=cur===t.dataset.v?null:t.dataset.v;qzLresSet(g,v);qzRender();qzHint(`第 ${P.li+1} 句的單句結果${v?'改成 '+QCAT.pitch.res[v]:'清掉了'}（單句那題和「只考錯題」都會跟著變）`)}
   else if(a==='res'){const v=t.dataset.v;qzSet(q.id,{res:qzGet(q.id).res===v?null:v});qzRender()}
