@@ -12,7 +12,7 @@ const QCAT={
   lyr:{n:'📝 歌詞',res:{ok:'✓ 全對',some:'△ 卡 1～2 個字',bad:'✗ 想不起來'},sc:['全對','卡幾個字','想不起來'],pass:'整句唱得出來，卡不超過 2 個字'},
   beat:{n:'🥁 進拍',res:{ok:'✓ 準時',some:'⏩ 搶太早',bad:'⏪ 慢半拍'},sc:['準時','搶太早','慢半拍'],pass:'跟原唱同一刻開口'},
   exam:{n:'✍️ 筆試',res:{ok:'✓ 全對',some:'△ 錯 1～2 個',bad:'✗ 錯更多'},sc:['全對','錯 1～2 個','錯更多'],pass:'記號和音高錯不超過 2 個'},
-  map:{n:'🗺 架構',res:{ok:'✓ 全對',some:'△ 錯 1 個',bad:'✗ 錯 2 個以上'},sc:['全對','錯 1 個','錯 2 個以上'],pass:'段落、對應物、感覺字、第一句都選對'}};
+  map:{n:'🗺 架構',res:{ok:'✓ 全對',some:'△ 錯 1 個',bad:'✗ 錯 2 個以上'},sc:['全對','錯 1 個','錯 2 個以上'],pass:'每一排都選對'}};
 const QTYPE={
   '':{n:'整句',t:''},
   f:{n:'句首音',t:'不先聽原唱：伴奏放到這句前，直接唱出第一個字（歌詞下有金色底線的字）。考的是「起音」記不記得。比的時候只比開頭。'},
@@ -475,15 +475,15 @@ function qzRender(){
     steps=`${recB(1,'⏺ 跟伴奏錄：自己準時進來')}${cmp(2)}<div class="qz-st"><b>3</b><button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':'▶ 聽原唱怎麼進'}</button></div>`;
     right=`${pv?`<p class="qz-prev">上一句：${esc(pv)}</p>`:''}<div class="qz-lyr one"><p class="qz-entry"><b>${esc([...A[q.l]][0]||'')}</b>${esc([...A[q.l]].slice(1).join(''))}</p></div><p class="qz-leg">第一個字要準時：慢半拍、搶太早都算沒過。</p>`;
   }else if(q.cat==='map'&&q.w){
-    const M=qzMc(q),done=!!M.done,O=qzNcOpts(q),A=qzNcAns(q),line=qzAllLines()[q.l]||'';title='這句在哪一段？';tip='看這句歌詞，選它是第幾段（重複出現的每一段都要選）、什麼段落、對應物、感覺字，再按對答案。';
+    const M=qzMc(q),done=!!M.done,O=qzNcOpts(q),A=qzNcAns(q),line=qzAllLines()[q.l]||'';title='這句在哪一段？';tip='看這句歌詞，選它在第幾段、什麼段落、對應物、感覺字。每一排都可以複選：這句出現在好幾段時，每一段的都要選到。';
     steps=`<div class="qz-st"><b>1</b><span>看右邊這句歌詞，先不要聽</span></div>
       <div class="qz-st"><b>2</b><span>在右邊選：第幾段、段落、對應物、感覺字</span></div>
       <div class="qz-st"><b>3</b>${done?'<button data-q="mcre">↺ 重新作答</button>':'<button data-q="mcchk" class="go">👀 對答案</button>'}<button data-q="listen" class="${on('listen')}">${on('listen')?'⏹ 停':'▶ 聽這句'}</button></div>`;
     const okOf=(k,v)=>k==='part'?A.part.includes(+v):k==='spot'?A.spotAny.has(v):A[k].has(v);
-    const row=(k,lab,list,multi,lb)=>list.length?`<div class="mr"><span class="ml">${lab}</span><span class="mo">${list.map(v=>{const pick=multi?M[k].includes(String(v)):M[k]===String(v),right=k==='spot'?false:okOf(k,v);const rs=k==='spot'?(qzNcSpotOk(q,M)?M.spot:(A.spots[0]||[])).includes(v):right;const st=done?(rs?' ok':pick?' bad':''):(pick?' on':'');return `<button data-q="mc" data-k="${k}" data-v="${esc(String(v))}" class="${st}${done&&pick?' pk':''}">${lb?lb(v):esc(String(v))}</button>`}).join('')}</span></div>`:'';
+    const row=(k,lab,list,multi,lb)=>list.length?`<div class="mr"><span class="ml">${lab}</span><span class="mo">${list.map(v=>{const pick=multi?M[k].includes(String(v)):M[k]===String(v),right=okOf(k,v);const rs=right;const st=done?(rs?' ok':pick?' bad':''):(pick?' on':'');return `<button data-q="mc" data-k="${k}" data-v="${esc(String(v))}" class="${st}${done&&pick?' pk':''}">${lb?lb(v):esc(String(v))}</button>`}).join('')}</span></div>`:'';
     right=`<div class="qz-lyr one"><p class="qz-ncl">「${esc(line)}」</p></div>
-      <div class="qz-mc">${row('part','第幾段<small>可複選</small>',O.part,1,v=>`${v+1}`)}${row('sec','段落',O.sec)}${row('spot','對應物<small>可複選</small>',O.spot,1)}${row('word','感覺字',O.word)}
-      ${done?`<p class="mres ${M.err?M.err>1?'bad':'mid':'ok'}">${M.err?`錯 ${M.err} 個，綠色是正確答案`:'✓ 全對！'}　<small>出現在 ${A.part.map(k=>`第 ${k+1} 段（${esc(sc.steps[k].sec)}・${esc(sc.steps[k].word)}）`).join('、')}</small></p>`:''}</div>`;
+      <div class="qz-mc">${row('part','第幾段<small>可複選</small>',O.part,1,v=>`${v+1}`)}${row('sec','段落<small>可複選</small>',O.sec,1)}${row('spot','對應物<small>可複選</small>',O.spot,1)}${row('word','感覺字<small>可複選</small>',O.word,1)}
+      ${done?`<p class="mres ${M.err?M.err>1?'bad':'mid':'ok'}">${M.err?`錯 ${M.err} 排，綠色是正確答案`:'✓ 全對！'}　<small>出現在 ${A.part.map(k=>`第 ${k+1} 段（${esc(sc.steps[k].sec)}・${esc(sc.steps[k].word)}）`).join('、')}</small></p>`:''}</div>`;
   }else{
     const sts=sc.steps,prev=sts.slice(0,q.s);title=`第 ${q.s+1} 段是？`;tip=(q.s?'聽上一段的結尾，':'聽前奏，')+'想下一段是什麼，在右邊四排各選一個（對應物可以選好幾個），再按對答案。';
     const M=qzMc(q),done=!!M.done;
@@ -584,8 +584,8 @@ app.addEventListener('click',e=>{
   else if(a==='qsw'){const A=qzSwAll(),B=A[key]=A[key]||{},d=+t.dataset.d,v=d?Math.round(((B[q.l]||0)+d*.1)*10)/10:0;if(v)B[q.l]=v;else delete B[q.l];qzLS('scene-qsw',JSON.stringify(A));const la=Q.act==='lplayq'?'lplayq':'lplayv';sStop();Q.act='';qzFocus();qzPlayV(q,false,la);qzHint(v?`人聲提早 ${(-v).toFixed(1)} 秒關掉`.replace('提早 -','晚 '):'回到自動的切換點');return}
   else if(a==='lplay'){const [x,y]=qzLineRange(q.l),pv=getLines()[q.l-1],from=pv!=null&&pv<x&&x-pv<12?pv-.3:x-4;qzPlay('lplay',[qzBack()],from,y+.5)}
   else if(a==='rev'){Q.rev=!Q.rev;qzRender()}
-  else if(a==='mc'){const M=qzMc(q);if(M.done)return;const k=t.dataset.k,v=t.dataset.v;if(k==='spot'||k==='part'){M[k]=M[k].includes(v)?M[k].filter(x=>x!==v):M[k].concat(v)}else M[k]=M[k]===v?'':v;qzRender()}
-  else if(a==='mcchk'){const M=qzMc(q);if(!M.sec&&!M.spot.length&&!M.word&&!M.line&&!M.part.length){qzHint('先在右邊選答案');return}qzMcCheck(q);qzRender()}
+  else if(a==='mc'){const M=qzMc(q);if(M.done)return;const k=t.dataset.k,v=t.dataset.v;if(k==='spot'||k==='part'||(q.w&&(k==='sec'||k==='word'))){M[k]=M[k].includes(v)?M[k].filter(x=>x!==v):M[k].concat(v)}else M[k]=M[k]===v?'':v;qzRender()}
+  else if(a==='mcchk'){const M=qzMc(q);if(!M.sec.length&&!M.spot.length&&!M.word.length&&!M.line&&!M.part.length){qzHint('先在右邊選答案');return}qzMcCheck(q);qzRender()}
   else if(a==='mcre'){Q.mc=null;qzSet(q.id,{res:null});qzRender()}
   else if(a==='mprev'){const [x]=secRange(q.s);qzPlay('mprev',qzOrig(),q.s?x-6:0,x+.05)}
   else if(a==='mplay'){const [x,y]=secRange(q.s);qzPlay('mplay',qzOrig(),x-.3,Math.min(y,x+8))}
@@ -747,8 +747,8 @@ function qzNcAns(q){const sc=SCENES[key],sp=sc.spots||{},P=qzNcParts(q.l);const 
 const qzNcSpotOk=(q,M)=>{const A=qzNcAns(q),m=[...M.spot].sort().join();return A.spots.some(st=>[...st].sort().join()===m)};
 function qzNcOpts(q){const M=qzMc(q);if(M.opts)return M.opts;const sc=SCENES[key],sts=sc.steps,u=a=>[...new Set(a.filter(Boolean))];
   return M.opts={part:sts.map((_,k)=>k).filter(k=>qzLines(k).length),sec:qzShf(u(sts.map(x=>x.sec))),spot:qzShf(u(Object.values(sc.spots||{}).map(x=>x.name))),word:qzShf(u(sts.map(x=>x.word)))}}
-function qzMc(q){if(!Q.mc||Q.mc.id!==q.id)Q.mc={id:q.id,sec:'',spot:[],word:'',line:'',part:[],done:false,err:0};return Q.mc}
-function qzMcCheck(q){if(q.w){const M=qzMc(q),A=qzNcAns(q);let e=0;if([...M.part].map(Number).sort((x,y)=>x-y).join()!==A.part.join())e++;if(!A.sec.has(M.sec))e++;if(A.spotAny.size&&!qzNcSpotOk(q,M))e++;if(A.word.size&&!A.word.has(M.word))e++;M.done=true;M.err=e;qzSet(q.id,{res:e?e>1?'bad':'some':'ok'});return}
+function qzMc(q){if(!Q.mc||Q.mc.id!==q.id)Q.mc={id:q.id,sec:q.w?[]:'',spot:[],word:q.w?[]:'',line:'',part:[],done:false,err:0};return Q.mc}
+function qzMcCheck(q){if(q.w){const M=qzMc(q),A=qzNcAns(q);let e=0;const eq=(a,b)=>[...a].sort().join()===[...b].sort().join();if([...M.part].map(Number).sort((x,y)=>x-y).join()!==A.part.join())e++;if(!eq(M.sec,A.sec))e++;if(A.spotAny.size&&!eq(M.spot,A.spotAny))e++;if(A.word.size&&!eq(M.word,A.word))e++;M.done=true;M.err=e;qzSet(q.id,{res:e?e>1?'bad':'some':'ok'});return}
   const M=qzMc(q),A=qzMcAns(q),O=qzMcOpts(q);let e=0;if(O.sec.length&&M.sec!==A.sec)e++;if(O.spot.length&&[...M.spot].sort().join()!==[...A.spot].sort().join())e++;if(O.word.length&&M.word!==A.word)e++;if(O.line.length&&M.line!==A.line)e++;M.done=true;M.err=e;qzSet(q.id,{res:e?e>1?'bad':'some':'ok'})}
 // 🎤 前一句有人聲帶：人聲在哪裡關掉，她可以自己往前往後調（存 scene-qsw {song:{行:秒}}，負的＝早一點）
 const qzSwAll=()=>{try{return JSON.parse(qzLS('scene-qsw')||'{}')||{}}catch(e){return {}}};
