@@ -691,7 +691,7 @@ function licenseWarnings(){
 }
 // 繼續測驗：讀情境頁題組存的最後一份卷（同一個網站，localStorage 共用）
 // 主畫面自己也會更新：伺服器上的主畫面比較新，就重新載入（iPad 會把舊的主畫面存著）
-const HOMEV=4;
+const HOMEV=5;
 fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const HOMEV=(\d+);/);if(m&&+m[1]>HOMEV)location.replace(location.pathname+'?h='+m[1]+location.hash)}).catch(()=>{});
 // 版本號：跟情境頁（題組、錄音室）同一個號碼，打開 App 就看得到
 fetch('scene/index.html?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER=(\d+);/),e=document.getElementById('appver');if(m&&e)e.textContent='v'+m[1]}).catch(()=>{});
@@ -708,10 +708,11 @@ function vToday(){
   h+=`<button class="panel visionEntry" data-tab="vision"><span class="eyebrow">MY VOCAL VISION</span><b>我的 Vocal 願景</b><span class="muted small">出發前先來這裡看一下 →</span></button>`;
   licenseWarnings().forEach(w=>h+=`<div class="banner warn">${esc(w)}</div>`);
   h+='<section class="sec">';
+  const past=!!n.date&&n.date<today(),hasRec=past&&Object.values(S.records).some(r=>r.date===n.date);
   if(n.date){
-    h+=`<div class="show"><div><div class="label">下一場</div><div class="when">${esc(fmtD(n.date))} ${esc(n.slot||'')}</div><div class="where">${v?esc(v.name)+' <span class="chip">'+esc(v.city||'')+'</span>':'<span class="muted">還沒選場地</span>'}</div></div>
+    h+=`<div class="show"><div><div class="label">${past?'上次排的這場已經過了'+(hasRec?'（已經寫過紀錄）':'')+'，要排新的一場嗎？':'下一場'}</div><div class="when"${past?' style="opacity:.5"':''}>${esc(fmtD(n.date))} ${esc(n.slot||'')}</div><div class="where">${v?esc(v.name)+' <span class="chip">'+esc(v.city||'')+'</span>':'<span class="muted">還沒選場地</span>'}</div></div>
     <dl class="kv"><dt>搭檔</dt><dd>${esc(partnerName(n.partner)||'我自己')}</dd>${v&&(v.outlet||v.shelter||v.ground)?`<dt>場地</dt><dd>${esc([v.outlet&&'插座：'+v.outlet,v.ground&&'地面：'+v.ground,v.shelter&&'遮雨：'+v.shelter].filter(Boolean).join('、'))}</dd>`:''}${n.note?`<dt>備註</dt><dd>${esc(n.note)}</dd>`:''}</dl>
-    <div class="btns"><button class="btn sm" data-act="plan">編輯這場</button><button class="btn sm ${rain?'primary':''}" data-act="rain" aria-pressed="${rain}">${rain?'☂ 雨天模式開':'☂ 雨天模式'}</button></div></div>`;
+    <div class="btns">${past?'<button class="btn sm primary" data-act="plan">安排下一場</button>':'<button class="btn sm" data-act="plan">編輯這場</button>'}<button class="btn sm ${rain?'primary':''}" data-act="rain" aria-pressed="${rain}">${rain?'☂ 雨天模式開':'☂ 雨天模式'}</button></div></div>`;
   }else{
     h+=`<div class="empty"><p>還沒排下一場。</p><button class="btn primary" data-act="plan">安排下一場</button></div>`;
   }
@@ -1272,7 +1273,7 @@ function recordSheet(id,prefill){
       rv:{people:$('#rv-people').value.trim(),matter:$('#rv-matter').value.trim(),time:$('#rv-time').value.trim(),place:$('#rv-place').value.trim(),thing:$('#rv-thing').value.trim()},
       ts:(id&&S.records[id].ts)||Date.now()};
     put('records',id||uid('r'),o);
-    if(!id&&prefill){const n=clone(next());n.checked={};n.rain=false;n.date='';n.note='';put('meta','next',n);toast('已記錄，清單已重置')} else toast('已儲存');
+    if(!id&&(prefill||(next().date&&o.date>=next().date))){const n=clone(next());n.checked={};n.rain=false;n.date='';n.note='';put('meta','next',n);toast('已記錄，清單已重置')} else toast('已儲存');
     return true;
   },id?{onDelete:()=>{del('records',id);toast('已刪除這場紀錄')}}:{});
   const sync=()=>{if(!partnerName($('#r-partner').value))$('#r-mine').value=$('#r-total').value;$('#r-solo-hint').hidden=!!partnerName($('#r-partner').value)};
