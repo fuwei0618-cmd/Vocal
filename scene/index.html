@@ -481,7 +481,7 @@ const SCENES={
   }
 };
 // 版本號：每次改這頁就加 1。打開時會偷偷抓最新版比對，比較新就自動重新載入，避免 iPad 一直顯示舊的
-const VER=243;
+const VER=244;
 fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER=(\d+);/);if(m&&+m[1]>VER){const dq=new URLSearchParams(location.search).get('do');location.replace(location.pathname+'?v='+m[1]+(dq?'&do='+encodeURIComponent(dq):'')+location.hash)}}).catch(()=>{});
 const LKEY='scene-lyrics-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1282,7 +1282,7 @@ function opAlign(g,on){const cs=[...g.querySelectorAll('.ob')];cs.forEach(e=>e.s
   [...g.querySelectorAll('.opc')].forEach(col=>col.querySelectorAll('.ob').forEach(e=>{const a=+e.dataset.al;if(a<0)return;const t=g.querySelector(`.ob[data-i="${a}"]`);if(!t)return;const d=t.getBoundingClientRect().top-e.getBoundingClientRect().top;if(d>1)e.style.marginTop=d+'px'}))}
 // 一頁排版自動縮字：整首放得進畫面為止（不用滑）。重複段左右對齊會讓字變太小時，就不對齊、直接往下接
 function opFit(){const sub=document.getElementById('sub'),g=sub&&sub.querySelector('.opg');if(!g)return;
-  const fit=on=>{let f=24;g.style.fontSize=f+'px';opAlign(g,on);while(f>16&&sub.scrollHeight>sub.clientHeight+1){f-=.5;g.style.fontSize=f+'px';opAlign(g,on)}return f};
+  const fit=on=>{let f=32;g.style.fontSize=f+'px';opAlign(g,on);while(f>22&&sub.scrollHeight>sub.clientHeight+1){f-=.5;g.style.fontSize=f+'px';opAlign(g,on)}return f};
   const fn=fit(false),fa=fit(true);if(fa<fn-1)fit(false)}
 // 從「今天練什麼」帶過來：?do=map|lyr|beat|pitch|sing|hum|studio|nat，打開對應的東西並給一句提示
 // App 剛好更新版本會重新載入：先把要做的事記在 sessionStorage，新版本接著做
@@ -1365,7 +1365,7 @@ const qmShow=()=>{try{return localStorage.getItem('scene-qmk-show')==='1'}catch(
 function qmLayer(){try{const A=JSON.parse(localStorage.getItem('scene-qword')||'{}')||{},c=(A[key]||{}).pitch||{};const mk=c.mk||{},kz=c.kz||{};Object.keys(mk).forEach(k=>{if(mk[k]==='k'){kz[k]=1}});return {mk,kz}}catch(e){return {mk:{},kz:{}}}}
 const QMC={d:'#78a5ff',u:'#e8806f',w:'#f2c27b',r:'#b08cf0',a:'#7fd08a',k:'#e88fb4'};
 function qmText(l,j){if(!qmShow())return esc(l);const {mk,kz}=qmLayer(),M=(typeof QMARKS!=='undefined'?QMARKS.pitch:[]);let any=false;
-  const out=[...l].map((ch,ci)=>{const k=j+':'+ci,m=mk[k]&&mk[k]!=='k'?mk[k]:'',z=!!kz[k];if(!m&&!z)return esc(ch);any=true;const ic=(M.find(x=>x[0]===m)||[])[1]||'';
+  const out=[...l].map((ch,ci)=>{const k=j+':'+ci,m=mk[k]&&mk[k]!=='k'?mk[k]:'',z=!!kz[k];if(!m&&!z)return esc(ch);any=true;const ic=(M.find(x=>x[0]===m)||[])[1]||({d:'↑',u:'↓',w:'〰',r:'♫',a:'⚠'})[m]||'';
     return `<span class="qmc${ic&&z?' two':''}" style="--qc:${QMC[m]||QMC.k}">${esc(ch)}${ic?`<i>${ic}</i>`:''}${z?`<i class="qz${ic?' up':''}">😬</i>`:''}</span>`}).join('');return any?out:esc(l)}
 function lnHtml(l,j){const m=noteOf(j),p=pNote(j);return `<span class="ln${m.hl?' hl':''}${m.x?' x':''}" data-l="${j}">${qmText(l,j)}${m.t?`<span class="nt">${esc(m.t)}</span>`:''}${p?`<span class="pn">${esc(p)}</span>`:''}</span>`}
 function refreshNotes(){const on=document.getElementById('toc');show(cur,false);lightLine();if(on){const y=on.scrollTop;openToc();document.getElementById('toc').scrollTop=y}}
@@ -1459,6 +1459,6 @@ render();
 </script>
 <script src="../keyshift.js?v=60"></script>
 <script src="studio.js?v=224"></script>
-<script src="quiz.js?v=242"></script>
+<script src="quiz.js?v=244"></script>
 </body>
 </html>
