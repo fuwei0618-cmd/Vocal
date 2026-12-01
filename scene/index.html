@@ -66,7 +66,7 @@ body.op .chainbar small{display:none}body.op .chainbar.grp{padding:0 16px;gap:24
 .sub .cue{font-size:12.5px;color:var(--glow);letter-spacing:.06em;text-shadow:0 1px 6px #000;margin-bottom:4px}
 .sub .cue b{font-family:var(--display);font-size:15px;margin:0 4px}.sub .cue span{color:var(--muted);letter-spacing:0;margin-left:2px}
 .sub .next{margin-top:12px;opacity:.38}
-.sub .ln{transition:opacity .3s,color .3s}.qmc{position:relative;display:inline-block;box-shadow:inset 0 -.2em 0 var(--qc);background:color-mix(in srgb,var(--qc) 26%,transparent);border-radius:.12em}.qmc i{position:absolute;left:50%;top:-.78em;transform:translateX(-50%);font-style:normal;font-size:.7em;font-weight:900;line-height:1;color:var(--qc);white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+.sub .ln{transition:opacity .3s,color .3s}.qmc{position:relative;display:inline-block;box-shadow:inset 0 -.2em 0 var(--qc);background:color-mix(in srgb,var(--qc) 26%,transparent);border-radius:.12em}.qmc i.qz{-webkit-text-stroke:0;font-size:.55em;top:-.95em}.qmc.two{padding-top:1.05em;background-clip:content-box}.qmc i.qz.up{top:0;font-size:.5em}.qmc.two i:not(.qz){top:.56em}.qmc i{position:absolute;left:50%;top:-.72em;transform:translateX(-50%);font-style:normal;font-size:.8em;font-weight:900;-webkit-text-stroke:.14em var(--qc);line-height:1;color:var(--qc);white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 .sub.lines .ln{opacity:.55}.sub.lines .ln.past{opacity:.3}.sub.lines .ln.on{opacity:1;color:#fff3dc;text-shadow:0 0 16px rgba(242,194,123,.75),0 1px 10px rgba(0,0,0,.95)}
 .sub .next small{display:block;font-size:11.5px;color:var(--glow);letter-spacing:.08em;margin-bottom:1px;text-shadow:0 1px 6px #000}
 .sub .next p{font-size:17px;text-shadow:0 1px 8px #000}
@@ -481,7 +481,7 @@ const SCENES={
   }
 };
 // 版本號：每次改這頁就加 1。打開時會偷偷抓最新版比對，比較新就自動重新載入，避免 iPad 一直顯示舊的
-const VER=242;
+const VER=243;
 fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER=(\d+);/);if(m&&+m[1]>VER){const dq=new URLSearchParams(location.search).get('do');location.replace(location.pathname+'?v='+m[1]+(dq?'&do='+encodeURIComponent(dq):'')+location.hash)}}).catch(()=>{});
 const LKEY='scene-lyrics-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1366,7 +1366,7 @@ function qmLayer(){try{const A=JSON.parse(localStorage.getItem('scene-qword')||'
 const QMC={d:'#78a5ff',u:'#e8806f',w:'#f2c27b',r:'#b08cf0',a:'#7fd08a',k:'#e88fb4'};
 function qmText(l,j){if(!qmShow())return esc(l);const {mk,kz}=qmLayer(),M=(typeof QMARKS!=='undefined'?QMARKS.pitch:[]);let any=false;
   const out=[...l].map((ch,ci)=>{const k=j+':'+ci,m=mk[k]&&mk[k]!=='k'?mk[k]:'',z=!!kz[k];if(!m&&!z)return esc(ch);any=true;const ic=(M.find(x=>x[0]===m)||[])[1]||'';
-    return `<span class="qmc" style="--qc:${QMC[m]||QMC.k}">${esc(ch)}<i>${ic}${z?'😬':''}</i></span>`}).join('');return any?out:esc(l)}
+    return `<span class="qmc${ic&&z?' two':''}" style="--qc:${QMC[m]||QMC.k}">${esc(ch)}${ic?`<i>${ic}</i>`:''}${z?`<i class="qz${ic?' up':''}">😬</i>`:''}</span>`}).join('');return any?out:esc(l)}
 function lnHtml(l,j){const m=noteOf(j),p=pNote(j);return `<span class="ln${m.hl?' hl':''}${m.x?' x':''}" data-l="${j}">${qmText(l,j)}${m.t?`<span class="nt">${esc(m.t)}</span>`:''}${p?`<span class="pn">${esc(p)}</span>`:''}</span>`}
 function refreshNotes(){const on=document.getElementById('toc');show(cur,false);lightLine();if(on){const y=on.scrollTop;openToc();document.getElementById('toc').scrollTop=y}}
 function openNote(j){
