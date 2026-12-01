@@ -190,7 +190,7 @@ async function qzMix(q){ // 鋼琴音疊在原唱上，用這句的開頭到結�
   qzSlowStop();sStop();Q.seq=null;Q.lastRun=null;const f=qzSpeed();await sWake();const c=S.ctx,[from,until]=qzRange(q),id=qzRef();
   const k=[id,from.toFixed(2),until.toFixed(2),f].join('|');let v=qzSlowCache.get(k);
   if(!v){const sg=qzSeg(id,Math.max(0,from),until);if(!sg||!sg.x.length)return;const y=qzStretch(sg.x,sg.sr,f),bf=c.createBuffer(1,y.length,sg.sr);bf.copyToChannel(y,0);v=bf;qzSlowCache.set(k,v)}
-  const T=c.currentTime+.08,s=c.createBufferSource(),g=c.createGain();g.gain.value=.9*laneNorm(S.lanes.find(z=>z.id===id));g.connect(id==='me'?meOut(c,qzMaster(c)):c.destination);s.buffer=v;s.connect(g);s.start(T);
+  const T=c.currentTime+.08,s=c.createBufferSource(),g=c.createGain();const l0=S.lanes.find(z=>z.id===id);g.gain.value=.9*(l0&&l0.vol!=null?l0.vol:1)*laneNorm(l0);g.connect(id==='me'?meOut(c,qzMaster(c)):qzMaster(c));s.buffer=v;s.connect(g);s.start(T);
   const tot=N.w.reduce((a,x)=>a+x[2],0),sec=(until-from)/f/tot,L=[];N.w.forEach(([ch,ns,b])=>{const a=qzNs(ns);a.forEach(n=>L.push([n,b*sec/a.length]))});
   const r=qzToneAt(c,L,N.base,T,.3),srcs=[s,...r.nodes];Q.act='mix';Q.who='';
   Q.slow={srcs,t:setTimeout(()=>{if(!Q||!Q.slow||Q.slow.srcs!==srcs)return;Q.slow=null;Q.act='';qzRender()},(until-from)/f*1000+150)};qzRender()}
@@ -238,7 +238,14 @@ function qzSeq(act,items){Q.lastRun=null;if(Q.slow){const same=Q.act===act;qzSlo
 function qzNext(){if(!Q||!S)return;const it=Q.seq&&Q.seq.shift();if(!it){Q.seq=null;Q.act='';Q.who='';qzRender();return}
   if(qzSpeed()<1){qzSlow(Q.act,it.ids,Math.max(0,it.r[0]-.15),it.r[1]+.1,it.who);return}
   qzHear(it.ids);S.loop=false;S.stopAt=it.r[1]+.1;Q.who=it.who;sPlay(Math.max(0,it.r[0]-.15));qzRender()}
-function qzAlt(q){const its=[];qzRanges(q).forEach(r=>{its.push({ids:[qzRef()],r,who:'原唱'});its.push({ids:['me'],r,who:'我'})});qzSeq('alt',its)}
+function qzAlt(q){const its=[];qzRanges(q).forEach(r=>{its.push({ids:qzCI([qzRef()]),r,who:'原唱'});its.push({ids:qzCI(['me']),r,who:'我'})});qzSeq('alt',its)}
+// 比一比加伴奏（她要比一比時也能調伴奏）：開了就把伴奏軌一起放，大小用音量列的「伴奏」
+const qzCmpInst=()=>{try{return localStorage.getItem('scene-pquiz-cmpinst')==='1'}catch(e){return false}};
+const qzCI=ids=>qzCmpInst()&&qLane('inst')&&!ids.includes('inst')&&!ids.includes('orig')?[...ids,'inst']:ids;
+// 音量列：每一條聲音各自一個滑桿，聽、錄、比一比都用同一組（存在錄音室設定，下次還在）
+function qzVolRow(){const N={orig:'原曲',inst:'伴奏',vocal:'原唱人聲',me:'我的聲音'};
+  const it=['orig','inst','vocal','me'].map(id=>{const l=S.lanes.find(z=>z.id===id);if(!l||(id!=='me'&&!l.buf))return '';return `<label class="qz-vl"><span>${N[id]}</span><input type="range" min="0" max="${id==='me'?3:2}" step=".05" value="${l.vol}" data-act="svol" data-l="${id}"><i>${Math.round(l.vol*100)}%</i></label>`}).join('');
+  return `<div class="qz-tr qz-vols"><span class="qz-tl">音量</span><div class="qz-vg">${it}</div>${qLane('inst')?`<button data-q="cmpinst" class="qz-ci${qzCmpInst()?' on':''}">${qzCmpInst()?'✓ ':''}比一比加伴奏</button>`:''}</div>`}
 // 拍歌詞時常點在重拍（例：「後來」點在「來」），但「後」是前一小節的弱起拍、早就開始唱了。
 // 用原唱人聲檔往前找：t 那時候如果已經在唱，就往回找到這口氣真正開口的地方（最多 1.5 秒）
 function qzOnset(t){const l=qLane('vocal');if(!l)return t-.3;const b=l.buf,sr=b.sampleRate,d=b.getChannelData(0),d1=b.numberOfChannels>1?b.getChannelData(1):d,W=Math.round(sr*.02);
@@ -439,11 +446,12 @@ function qzRender(){
     ${q.t==='s'&&!q.R?qzGrpRow(q):''}
     ${qzToneRow(q)}
     ${(q.l!=null||q.t==='s')&&q.cat==='pitch'&&!cutC?(()=>{const [ra,rb]=qzRCur(q),own=!!(qzRngAll()[key]||{})[qzRk(q)];return `<div class="qz-tr"><span class="qz-tl">${q.t==='s'?'這段範圍':'這題範圍'}</span><span class="qz-tg">開頭</span><button data-q="qrng" data-e="0" data-d="-1">◀</button><button data-q="qrng" data-e="0" data-d="1">▶</button><span class="qz-tg">結尾</span><button data-q="qrng" data-e="1" data-d="-1">◀</button><button data-q="qrng" data-e="1" data-d="1">▶</button><span class="qz-tg">${mmss(ra)}.${Math.floor(ra*10)%10}–${mmss(rb)}.${Math.floor(rb*10)%10}</span>${own?'<button data-q="qrng0" class="qz-sr">還原</button>':''}</div>`})():''}
+    ${qzVolRow()}
     <div class="qz-tr"><span class="qz-tl">速度</span><div class="qz-seg qz-spd">${[-.1,-.05].map(d=>`<button data-q="spd" data-d="${d}" ${qzSpeed()+d<.299?'disabled':''}>${d}</button>`).join('')}<b class="qz-sv">${qzSpeed()===1?'原速':qzSpeed().toFixed(2)+'×'}</b>${[.05,.1].map(d=>`<button data-q="spd" data-d="${d}" ${qzSpeed()+d>1.001?'disabled':''}>+${d}</button>`).join('')}</div>${qzSpeed()<1?'<button data-q="spd" data-d="9" class="qz-sr">原速</button>':''}<button data-q="box" class="qz-boxb${Q.boxing?' on':''}">${Q.boxing?'在下面波形上拖一段…':'✂️ 框選幾個字'}</button></div>
 
     ${cutC?`<div class="qz-tr"><span class="qz-tl">框選範圍</span><span class="qz-tg">開頭</span><button data-q="cutn" data-e="0" data-d="-1">◀</button><button data-q="cutn" data-e="0" data-d="1">▶</button><span class="qz-tg">結尾</span><button data-q="cutn" data-e="1" data-d="-1">◀</button><button data-q="cutn" data-e="1" data-d="1">▶</button><span class="qz-tg">${cutC[0].toFixed(1)}–${cutC[1].toFixed(1)} 秒</span><button data-q="uncut">✕ 取消框選</button></div>`:''}</div>`:'';
   const recB=(n0,t)=>`<div class="qz-st"><b>${n0}</b><button data-q="rec" class="rec${recd?' on':''}">${recd?'⏹ 停止錄音':t}</button>${q.cat==='pitch'&&m!=='solo'&&!recd&&qLane('orig')?'<button data-q="recq" class="rec">🤫 到這句全靜</button>':''}${has&&!recd?'<span>✓ 錄好了</span><button data-q="del" class="qz-del">🗑 刪掉</button>':''}</div>`;
-  const qzAdjRow=has&&!recd&&(q.cat==='pitch'||q.cat==='beat')?`<div class="qz-tr qz-adj"><span class="qz-tl">錄音對不齊</span><button data-act="sadj" data-d="-1">◀ 早一點</button><button data-act="sadj" data-d="1">晚一點 ▶</button>${(()=>{const l=S.lanes.find(z=>z.id===qzRef());return l?`<label class="qz-rv">🔊 原唱<input type="range" min=".2" max="2" step=".05" value="${l.vol}" data-act="svol" data-l="${l.id}"></label>`:''})()}</div>`:'';
+  const qzAdjRow=has&&!recd&&(q.cat==='pitch'||q.cat==='beat')?`<div class="qz-tr qz-adj"><span class="qz-tl">錄音對不齊</span><button data-act="sadj" data-d="-1">◀ 早一點</button><button data-act="sadj" data-d="1">晚一點 ▶</button></div>`:'';
   let title=q.R?`Part ${q.s0+1}–${q.s+1}`:esc(st.sec),tip='',steps='',right='';
   if(q.cat==='pitch'){
     const J=q.t==='j'&&qzAnalyze()&&qzAnalyze().jump[q.l];
@@ -561,8 +569,9 @@ app.addEventListener('click',e=>{
   if(a==='mode'){if(S.recd)return;sStop();qzSet(q.id,{m:t.dataset.m});Q.act='';qzRender()}
   else if(a==='listen'){const c=qzCut(q);if(c){const run=()=>qzPlay('listen',qzOrig(),c[0]-.05,c[1]+.05);run();if(Q.act)Q.lastRun=run;return}const [x,y]=q.cat==='beat'?qzRange(q):qzRecRange(q);qzPlay('listen',q.cat==='lyr'?[qzRef()]:qzOrig(),q.cat==='beat'?x-2:x-1.5,y+.4)}
   else if(a==='mind')qzMind(q);
+  else if(a==='cmpinst'){try{localStorage.setItem('scene-pquiz-cmpinst',qzCmpInst()?'0':'1')}catch(e){}const fn=Q.lastRun;sStop();Q.act='';Q.seq=null;qzRender();if(fn){fn();Q.lastRun=fn}}
   else if(a==='alt'){qzAlt(q);if(Q.act)Q.lastRun=()=>qzAlt(q)}/* 輪流比一直循環，按「⏹ 停」才停 */
-  else if(a==='cmp'){const c=t.dataset.c,run=()=>{const [x,y]=qzCut(q)||(q.cat==='pitch'?qzRecRange(q):qzRange(q)),k=qzCut(q)?.05:.5;qzPlay(c,c==='both'?[qzRef(),'me']:c==='ref'?[qzRef()]:['me'],x-k,y+(qzCut(q)?.05:.3))};run();if(qzCut(q)&&Q.act)Q.lastRun=run}
+  else if(a==='cmp'){const c=t.dataset.c,run=()=>{const [x,y]=qzCut(q)||(q.cat==='pitch'?qzRecRange(q):qzRange(q)),k=qzCut(q)?.05:.5;qzPlay(c,qzCI(c==='both'?[qzRef(),'me']:c==='ref'?[qzRef()]:['me']),x-k,y+(qzCut(q)?.05:.3))};run();if(qzCut(q)&&Q.act)Q.lastRun=run}
   else if(a==='box'){sStop();Q.seq=null;Q.act='';Q.boxing=!Q.boxing;qzRender();if(Q.boxing)qzHint('在下面的波形上，手指從要重複的第一個字拖到最後一個字')}
   else if(a==='topen'){Q.toneOpen=q.id;qzSet(q.id,{hint:1});qzRender();qzHint('點字聽那個音；對準了就收起來，回去跟原唱比')}
   else if(a==='tclose'){Q.toneOpen=null;Q.toneBad=false;qzSlowStop();Q.act='';qzRender()}
@@ -606,6 +615,7 @@ app.addEventListener('click',e=>{
   else if(a==='lres'){const P=Q.lpick;if(!P||P.id!==q.id)return;const g=qzGl(q,P.li),cur=qzLatest()['L'+g]||null,v=cur===t.dataset.v?null:t.dataset.v;qzLresSet(g,v);qzRender();qzHint(`第 ${P.li+1} 句的單句結果${v?'改成 '+QCAT.pitch.res[v]:'清掉了'}（單句那題和「只考錯題」都會跟著變）`)}
   else if(a==='res'){const v=t.dataset.v;qzSet(q.id,{res:qzGet(q.id).res===v?null:v});qzRender()}
 },true);
+app.addEventListener('input',e=>{const t=e.target;if(Q&&t.dataset.act==='svol'&&t.closest('.qz-vl')){const i=t.parentNode.querySelector('i');if(i)i.textContent=Math.round(t.value*100)+'%'}});
 app.addEventListener('input',e=>{const t=e.target;if(!Q||t.dataset.q!=='note'||!Q.list[Q.i])return;qzSet(Q.list[Q.i].id,{n:t.value})});
 (()=>{const s=document.createElement('style');s.textContent=`
 #studio.quiz{grid-template-rows:auto minmax(0,1fr) auto minmax(76px,14vh) 0 0}#qz-tdel{position:fixed;right:20px;z-index:60;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,138,128,.6);background:rgba(40,20,18,.92);color:#ffb3ab;font-size:14px}#qz-tdel[hidden]{display:none}#qz-undo{display:inline-flex;align-items:center;gap:6px;position:fixed;right:20px;z-index:60;padding:6px 12px;border-radius:999px;border:1px solid rgba(242,194,123,.6);background:rgba(40,30,18,.92);color:#f2c27b;font-size:14px}#qz-undo[hidden]{display:none}#studio.quiz>.s-take,#studio.quiz>.s-bot{display:none}#studio.quiz .s-lane:not(.me):not([data-l=vocal]){display:none}#studio.quiz .s-pic{margin-bottom:12px}
@@ -697,6 +707,7 @@ app.addEventListener('input',e=>{const t=e.target;if(!Q||t.dataset.q!=='note'||!
 .qz-msub{margin-top:6px;padding-top:4px;border-top:1px dashed var(--line)}.qz-msub h6,.qz-mx{margin:4px 0 2px;font-size:12px;font-weight:600;color:#f2c27b;letter-spacing:.05em}.qz-grip{font-style:normal;font-size:18px;color:var(--muted);padding:2px 8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.qz-drag.dragging{background:rgba(242,194,123,.14);border-radius:8px;position:relative;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .qz-wk{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:2px 0 8px}.qz-wk .sep{width:1px;height:20px;background:var(--line);margin:0 4px}#studio .qz-wk button.wr.on{background:rgba(232,128,111,.22);border-color:#e8806f;color:#ffb3ab}.qz-parts .qz-n{margin:-2px 0 6px;font-size:12px;color:var(--muted)}#studio .qz-wk button{padding:5px 12px;font-size:13px;border-radius:999px}#studio .qz-wk button.on{background:rgba(242,194,123,.2);border-color:#f2c27b;color:#f2c27b}.qz-wk small{margin-left:5px;color:var(--muted);font-size:11px}
 .qz-lyr span i.kzi{top:auto;bottom:-9px;right:auto;left:-6px;font-size:11px;text-shadow:none}.qz-lyr span.kz{box-shadow:inset 0 -3px 0 rgba(240,140,190,.75)}
+.qz-vols{align-items:flex-start}.qz-vg{display:flex;flex-wrap:wrap;gap:4px 14px;flex:1}.qz-vl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}.qz-vl span{min-width:4.6em}.qz-vl input{width:110px;accent-color:#f2c27b}.qz-vl i{font-style:normal;font-size:12px;min-width:36px;color:var(--text,#eee)}#s-quiz .qz-ci{flex:none;font-size:12px;padding:4px 10px}#s-quiz .qz-ci.on{background:#f2c27b;color:#2a1c08;border-color:#f2c27b}
 .qz-rv{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);margin-left:auto;padding-left:6px;white-space:nowrap;flex:none}.qz-rv input{width:72px;accent-color:#f2c27b}
 #qz-ex{position:fixed;inset:0;z-index:400;background:rgba(10,8,6,.72);display:flex;align-items:center;justify-content:center}
 #qz-ex .xbox{width:min(860px,94%);background:#221c15;border:1px solid #e8c27a;border-radius:18px;padding:16px 20px;box-shadow:0 14px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px}
@@ -841,7 +852,7 @@ function qzSimStop(){clearTimeout(Q.simT);Q.simT=null;qzSlowStop();sStop();Q.act
 function qzSimRng(s0){const li=Q.simLi;if(li!=null&&qzLines(s0)[li]!=null)return qzLineRange(lineOff(s0)+li);return qzWholeRange(s0)}
 async function qzSimMix(g){qzSimStop();await sWake();const c=S.ctx,id=qzRef(),T=c.currentTime+.08,srcs=[];let len=0;
   for(const x of g){const [a,b]=qzSimRng(x.s),sg=qzSeg(id,Math.max(0,a-.1),b+.2);if(!sg||!sg.x.length)continue;const bf=c.createBuffer(1,sg.x.length,sg.sr);bf.copyToChannel(sg.x,0);
-    const src=c.createBufferSource(),gn=c.createGain();gn.gain.value=.8*laneNorm(S.lanes.find(z=>z.id===id))/Math.sqrt(g.length);src.buffer=bf;src.connect(gn);gn.connect(qzMaster(c));src.start(T);srcs.push(src);len=Math.max(len,bf.duration)}
+    const src=c.createBufferSource(),gn=c.createGain();const l0=S.lanes.find(z=>z.id===id);gn.gain.value=.8*(l0&&l0.vol!=null?l0.vol:1)*laneNorm(l0)/Math.sqrt(g.length);src.buffer=bf;src.connect(gn);gn.connect(qzMaster(c));src.start(T);srcs.push(src);len=Math.max(len,bf.duration)}
   if(!srcs.length)return;Q.act='simmix';Q.slow={srcs,t:setTimeout(()=>{if(!Q||!Q.slow||Q.slow.srcs!==srcs)return;Q.slow=null;Q.act='';qzRender()},len*1000+200)};qzRender()}
 function qzSimPlay(s0,act){const [x,y]=qzSimRng(s0);qzPlay(act,qzOrig(),Math.max(0,x-.3),y+.3);Q.act=act;return (y-x+.6)/Math.max(.3,qzSpeed())}
 // ---------- 📝 練習順序小紙條：浮動、可打勾 ----------

@@ -176,7 +176,7 @@ function meNorm(){const r=S.lanes.find(z=>z.id==='orig'&&z.buf)||S.lanes.find(z=
 function qzMaster(c){if(c._qzm)return c._qzm;const cp=c.createDynamicsCompressor();cp.threshold.value=-10;cp.knee.value=6;cp.ratio.value=12;cp.attack.value=.003;cp.release.value=.2;cp.connect(c.destination);const g=c.createGain();g.gain.value=2.5;g.connect(cp);return c._qzm=g}
 function meOut(c,dest){if(typeof Q==='undefined'||!Q)return dest;const cp=c.createDynamicsCompressor();cp.threshold.value=-6;cp.knee.value=4;cp.ratio.value=20;cp.attack.value=.002;cp.release.value=.15;cp.connect(dest);return cp}
 function laneNorm(l){if(typeof Q==='undefined'||!Q||!l||(l.id==='me'?false:!l.buf))return 1;if(l.id==='me')return meNorm();const r=S.lanes.find(z=>z.id==='orig'&&z.buf)||S.lanes.find(z=>z.id==='inst'&&z.buf);if(!r)return 1;const k=Math.max(.4,Math.min(3,laneLoud(r.buf)/laneLoud(l.buf)));const v=S.lanes.find(z=>z.id==='vocal'&&z.buf&&!z.mute);/* 原曲＋人聲軌一起放：原曲壓小、人聲放前面 */if(r.id==='orig'&&!r.mute&&v&&l.id==='orig')return k*.55;if(l.id==='vocal'&&r.id==='orig'&&!r.mute)return k*1.1;return k}
-function sGains(){S.lanes.forEach(l=>{const g=S.gains[l.id];if(!g)return;let v=audible(l)?l.vol*laneNorm(l):0;if(v&&S.recd&&S.recd.raw&&l.id!=='me'&&l.buf)v*=Math.min(1,REC_RMS/laneRms(l.buf));g.gain.value=v})}
+function sGains(){S.lanes.forEach(l=>{const g=S.gains[l.id];if(!g)return;let v=audible(l)?l.vol*laneNorm(l):0;if(v&&S.recd&&S.recd.raw&&!(typeof Q!=='undefined'&&Q)&&l.id!=='me'&&l.buf)v*=Math.min(1,REC_RMS/laneRms(l.buf));g.gain.value=v})}
 // 切去別的 App（例如 IG 放音樂）再回來，iPad 的聲音引擎會卡住：先叫醒，叫不醒就換一個新的
 async function sWake(){if(ctxStale&&!S.playing&&!S.recd){S.ctx=audioCtx()}let c=S.ctx;if(c.state==='running')return;
   try{await Promise.race([c.resume(),new Promise(r=>setTimeout(r,400))])}catch(e){}
@@ -187,7 +187,7 @@ function sPlay(from,again){
   sStop();const c=S.ctx;if(c.state!=='running')c.resume();
   const T=c.currentTime+.08;S.T=T;S.from=from;S.playing=true;S.srcs=[];S.gains={};
   // 錄音時 iPad 會把喇叭壓小聲：錄音時整體放大 3 倍，再用壓縮器防爆音
-  let out=c.destination;if(typeof Q!=='undefined'&&Q&&!S.recd)out=qzMaster(c);if(S.recd&&!S.recd.raw){const cp=c.createDynamicsCompressor();cp.threshold.value=-10;cp.knee.value=6;cp.ratio.value=12;cp.attack.value=.003;cp.release.value=.2;
+  const inQ=typeof Q!=='undefined'&&Q;let out=c.destination;/* 題組：錄音時跟平常聽的時候走同一條、同樣大聲（她說前後音量不一樣） */if(inQ&&(!S.recd||S.recd.raw))out=qzMaster(c);if(S.recd&&!S.recd.raw){const cp=c.createDynamicsCompressor();cp.threshold.value=-10;cp.knee.value=6;cp.ratio.value=12;cp.attack.value=.003;cp.release.value=.2;
     const mg=c.createGain();mg.gain.value=3;mg.connect(cp);cp.connect(c.destination);out=mg;S.gains._m=mg;S.gains._c=cp}
   S.lanes.forEach(l=>{const g=c.createGain();g.connect(l.id==='me'?meOut(c,out):out);S.gains[l.id]=g;
     if(l.id!=='me'){if(l.buf&&from<l.buf.duration){const s=c.createBufferSource();s.buffer=l.buf;s.connect(g);s.start(T,from);S.srcs.push(s)}return}
