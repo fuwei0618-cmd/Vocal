@@ -461,6 +461,11 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:380px){.f2{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}}
 .pick{display:flex;flex-wrap:wrap;gap:6px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.mthumb{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line,#ddd);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mthumb img{width:100%;height:100%;object-fit:cover}.mph{font-size:30px}.mplay{position:absolute;color:#fff;font-size:22px;text-shadow:0 1px 6px #000}
+.mst{position:absolute;left:4px;bottom:2px;font-style:normal;font-size:13px}.mdel{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:24px;padding:0}
+.madd{border:2px dashed currentColor;opacity:.6;background:none;text-align:center;font-size:13px;line-height:1.3}
+.mview{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}.mview img,.mview video{max-width:96vw;max-height:92vh}.mclose{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:16px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:18px}
 .pick label{cursor:pointer}
 .pick input{position:absolute;opacity:0;pointer-events:none}
 .pick span{display:inline-block;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px}
@@ -691,7 +696,7 @@ function licenseWarnings(){
 }
 // 繼續測驗：讀情境頁題組存的最後一份卷（同一個網站，localStorage 共用）
 // 主畫面自己也會更新：伺服器上的主畫面比較新，就重新載入（iPad 會把舊的主畫面存著）
-const HOMEV=6;
+const HOMEV=7;
 fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const HOMEV=(\d+);/);if(m&&+m[1]>HOMEV)location.replace(location.pathname+'?h='+m[1]+location.hash)}).catch(()=>{});
 // 版本號：跟情境頁（題組、錄音室）同一個號碼，打開 App 就看得到
 fetch('scene/index.html?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER=(\d+);/),e=document.getElementById('appver');if(m&&e)e.textContent='v'+m[1]}).catch(()=>{});
@@ -1211,6 +1216,44 @@ function setlistSheet(){
   draw();
 }
 
+/* ---------- 紀錄照片／影片：檔案存在 iPad（IndexedDB），再上傳到 OneDrive「Vocal/media」；紀錄裡只放小縮圖 ---------- */
+const MDB=(()=>{let p;const db=()=>p||(p=new Promise((res,rej)=>{const q=indexedDB.open('busk-media',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
+  const tx=(m,f)=>db().then(d=>new Promise((res,rej)=>{const t=d.transaction('f',m),r=f(t.objectStore('f'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
+  return {get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),put:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k)).catch(()=>{})}})();
+const mPath=m=>((window.OriginaSync&&OriginaSync.folder&&OriginaSync.folder())||'Vocal')+'/media/'+m.id+'.'+m.ext;
+const loadImg=url=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+function drawTo(src,w,h,max,q){const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return [c,q]}
+const toBlob=([c,q])=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+async function mPrep(f){const vid=f.type.startsWith('video/'),url=URL.createObjectURL(f);let thumb='',blob=f,ext=(f.name.split('.').pop()||'').toLowerCase()||(vid?'mov':'jpg');
+  try{if(vid){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
+      await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=rej;setTimeout(res,4000)});try{v.currentTime=Math.min(.5,(v.duration||1)/2);await new Promise(res=>{v.onseeked=res;setTimeout(res,1500)})}catch(e){}
+      if(v.videoWidth)thumb=drawTo(v,v.videoWidth,v.videoHeight,200,.55)[0].toDataURL('image/jpeg',.55)}
+    else{const i=await loadImg(url);thumb=drawTo(i,i.naturalWidth,i.naturalHeight,200,.55)[0].toDataURL('image/jpeg',.55);
+      if(Math.max(i.naturalWidth,i.naturalHeight)>2048||f.size>3e6){const b=await toBlob(drawTo(i,i.naturalWidth,i.naturalHeight,2048,.85));if(b){blob=b;ext='jpg'}}}}catch(e){}
+  URL.revokeObjectURL(url);return {blob,m:{id:uid('m'),ext,kind:vid?'vid':'img',name:f.name||'',size:blob.size,thumb,t:Date.now()}}}
+let mUploading=false;
+async function mUpload(){if(mUploading||!window.OriginaSync||!navigator.onLine)return;mUploading=true;let n=0;
+  try{if(!(await OriginaSync.getToken()))return;
+    for(const r of Object.values(S.records))for(const m of (r.media||[])){const e=await MDB.get(m.id);if(!e||e.up)continue;
+      try{await OriginaSync.api.putBlob(mPath(m),e.blob);e.up=true;await MDB.put(m.id,e);n++}catch(err){}}
+  }catch(e){}finally{mUploading=false;if(n){toast(n+' 個照片／影片已上傳到 OneDrive');if($('#r-media'))mGrid()}}}
+setTimeout(mUpload,4000);addEventListener('online',()=>setTimeout(mUpload,1500));
+let rMedia=[];
+function mGrid(){const g=$('#r-media');if(!g)return;
+  g.innerHTML=rMedia.map((m,i)=>`<div class="mthumb" data-mview="${esc(m.id)}">${m.thumb?`<img src="${m.thumb}" alt="">`:`<span class="mph">${m.kind==='vid'?'🎬':'🖼'}</span>`}${m.kind==='vid'?'<b class="mplay">▶</b>':''}<i class="mst" id="mst-${esc(m.id)}"></i><button class="mdel" data-mdel="${i}" aria-label="移除">✕</button></div>`).join('')
+    +`<label class="mthumb madd"><input type="file" accept="image/*,video/*" multiple id="r-mfile" hidden><span>＋<br>照片／影片</span></label>`;
+  rMedia.forEach(async m=>{const e=await MDB.get(m.id),el=document.getElementById('mst-'+m.id);if(el)el.textContent=!e?'☁️':e.up?'':'⏳'});
+  $('#r-mfile').addEventListener('change',async ev=>{const fs=[...ev.target.files];if(!fs.length)return;toast('處理中…');
+    for(const f of fs){const {blob,m}=await mPrep(f);try{await MDB.put(m.id,{blob,up:false})}catch(e){toast('iPad 空間不夠，存不下這個檔案');continue}rMedia.push(m);mGrid()}
+    toast('按「儲存」後會上傳到 OneDrive')})}
+async function mView(m){let e=await MDB.get(m.id),blob=e&&e.blob;
+  if(!blob){if(!window.OriginaSync){toast('這個檔案不在這台裝置上');return}toast('從 OneDrive 下載中…');try{blob=await OriginaSync.api.getBlob(mPath(m))}catch(x){}
+    if(!blob){toast('OneDrive 上還沒有這個檔案（原本那台還沒上傳）');return}MDB.put(m.id,{blob,up:true})}
+  const url=URL.createObjectURL(blob),o=document.createElement('div');o.className='mview';
+  o.innerHTML=(m.kind==='vid'?`<video src="${url}" controls playsinline autoplay></video>`:`<img src="${url}" alt="">`)+'<button class="mclose" aria-label="關閉">✕</button>';
+  o.addEventListener('click',ev=>{if(ev.target.tagName==='VIDEO')return;URL.revokeObjectURL(url);o.remove()});document.body.appendChild(o)}
+document.addEventListener('click',e=>{const d=e.target.closest('[data-mdel]');if(d){e.stopPropagation();e.preventDefault();rMedia.splice(+d.dataset.mdel,1);mGrid();return}
+  const v=e.target.closest('[data-mview]');if(v){const m=rMedia.find(x=>x.id===v.dataset.mview);if(m)mView(m)}},true);
 /* ---------- 紀錄 ---------- */
 // 金額預設藏起來（只存在這台裝置），按「💰 顯示金額」才看得到
 const showMoney=()=>{try{return localStorage.getItem('busk-showmoney')==='1'}catch(e){return false}};
@@ -1231,7 +1274,7 @@ function vLog(){
 function recRow(r){
   const v=S.venues[r.venueId];const p=partnerName(r.partner);
   let st=r.status==='取消'?`<span class="chip warn">取消${r.cancelReason?'・'+esc(r.cancelReason):''}</span>`:r.status==='觀摩'?'<span class="chip accent">觀摩</span>':showMoney()?`<span class="chip coin num">${money(r.total)}</span>`:'';
-  return `<li><button class="row" data-edit-record="${esc(r.id)}"><div class="main"><div class="title">${esc(fmtD(r.date))} ${esc(r.slot||'')}　${esc(v?v.name:'（未選場地）')}</div><div class="sub">${esc([p?'和 '+p:'',r.status==='表演'&&p&&showMoney()?'我分到 '+money(r.mine):'',showMoney()&&r.tipMe?'指定給我 '+money(r.tipMe):'',showMoney()&&r.tipPartner?'指定給'+(p||'搭檔')+' '+money(r.tipPartner):'',showMoney()&&r.gearFee?'收到設備費 '+money(r.gearFee):'',(r.songs||[]).length?(r.songs.length+' 首歌'):'',r.minutes?r.minutes+' 分鐘':''].filter(Boolean).join('・'))}</div></div>${st}</button></li>`;
+  return `<li><button class="row" data-edit-record="${esc(r.id)}"><div class="main"><div class="title">${esc(fmtD(r.date))} ${esc(r.slot||'')}　${esc(v?v.name:'（未選場地）')}</div><div class="sub">${esc([p?'和 '+p:'',r.status==='表演'&&p&&showMoney()?'我分到 '+money(r.mine):'',showMoney()&&r.tipMe?'指定給我 '+money(r.tipMe):'',showMoney()&&r.tipPartner?'指定給'+(p||'搭檔')+' '+money(r.tipPartner):'',showMoney()&&r.gearFee?'收到設備費 '+money(r.gearFee):'',(r.songs||[]).length?(r.songs.length+' 首歌'):'',(r.media||[]).length?'📷 '+r.media.length:'',r.minutes?r.minutes+' 分鐘':''].filter(Boolean).join('・'))}</div></div>${st}</button></li>`;
 }
 function recordSheet(id,prefill){
   const r=id?S.records[id]:(prefill||{date:today(),slot:'晚',status:'表演',songs:[]});
@@ -1254,6 +1297,7 @@ function recordSheet(id,prefill){
     <label class="f"><span>時長（分鐘）</span><input id="r-min" type="number" inputmode="numeric" min="0" value="${esc(r.minutes??'')}"></label></div>
     <label class="f"><span>租借設備</span><input id="r-rental" list="rentals" value="${esc(r.rental||'')}" placeholder="例：SV_YAMAHA"><datalist id="rentals">${rentals.map(g=>`<option value="${esc(g.name)}">`).join('')}</datalist></label>
     <fieldset><legend>本場唱的歌</legend><div class="pick">${sorted('songs').map(s=>`<label><input type="checkbox" name="r-song" value="${esc(s.id)}" ${(r.songs||[]).includes(s.id)?'checked':''}><span>${esc(s.title)}</span></label>`).join('')||'<span class="muted small">歌單還是空的</span>'}</div></fieldset>
+    <fieldset><legend>照片／影片</legend><div class="mgrid" id="r-media"></div></fieldset>
     <label class="f"><span>備註</span><textarea id="r-note">${esc(r.note||'')}</textarea></label>
     <fieldset><legend>復盤</legend>
       <label class="f"><span>人：民眾、搭檔</span><textarea id="rv-people">${esc(rv.people||'')}</textarea></label>
@@ -1271,13 +1315,15 @@ function recordSheet(id,prefill){
     const o={...(id?S.records[id]:{}),date,slot:(document.querySelector('input[name=r-slot]:checked')||{}).value||'',status,
       cancelReason:status==='取消'?((document.querySelector('input[name=r-reason]:checked')||{}).value||''):'',
       venueId:$('#r-venue').value,partner,total,mine,gearFee:$('#r-gearfee').value===''?null:+$('#r-gearfee').value,tipMe:$('#r-tipme').value===''?null:+$('#r-tipme').value,tipPartner:$('#r-tippt').value===''?null:+$('#r-tippt').value,host:$('#r-host').value.trim(),minutes:$('#r-min').value===''?null:+$('#r-min').value,
-      rental:$('#r-rental').value.trim(),songs:[...document.querySelectorAll('input[name=r-song]:checked')].map(x=>x.value),note:$('#r-note').value.trim(),
+      rental:$('#r-rental').value.trim(),songs:[...document.querySelectorAll('input[name=r-song]:checked')].map(x=>x.value),media:rMedia.slice(),note:$('#r-note').value.trim(),
       rv:{people:$('#rv-people').value.trim(),matter:$('#rv-matter').value.trim(),time:$('#rv-time').value.trim(),place:$('#rv-place').value.trim(),thing:$('#rv-thing').value.trim()},
       ts:(id&&S.records[id].ts)||Date.now()};
-    put('records',id||uid('r'),o);
+    const gone=((id&&S.records[id].media)||[]).filter(m=>!rMedia.some(x=>x.id===m.id));gone.forEach(m=>MDB.del(m.id));
+    put('records',id||uid('r'),o);setTimeout(mUpload,800);
     if(!id&&prefill){const n=clone(next());n.checked={};n.rain=false;n.date='';n.note='';put('meta','next',n);toast('已記錄，清單已重置')} else toast('已儲存');
     return true;
   },id?{onDelete:()=>{del('records',id);toast('已刪除這場紀錄')}}:{});
+  rMedia=clone(r.media||[]);mGrid();
   const sync=()=>{if(!partnerName($('#r-partner').value))$('#r-mine').value=$('#r-total').value;$('#r-solo-hint').hidden=!!partnerName($('#r-partner').value)};
   $('#r-total').addEventListener('input',sync);$('#r-partner').addEventListener('input',sync);sync();
   document.querySelectorAll('input[name=r-status]').forEach(x=>x.addEventListener('change',()=>{$('#r-reason-wrap').hidden=x.value!=='取消'}));
