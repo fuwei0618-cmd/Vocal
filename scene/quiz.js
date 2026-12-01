@@ -926,7 +926,7 @@ function qzSimCopy(f,to){const a=qzSimChars(f),b=qzSimChars(to),{ma}=qzLcsMap(a.
 
 
 // 歌詞題：對答案後，把音準那層的記號另外顯示一行（只看，不在這裡改）
-function qzPmView(q){const W=qzMkOf(q,'pitch'),M=QMARKS.pitch,ln=[...qzText(q)[0]||''];const C={d:'#78a5ff',u:'#e8806f',w:'#f2c27b',r:'#b08cf0',a:'#7fd08a'};
+function qzPmView(q){const W=qzMkOf(q,'pitch'),M=QMARKS.pitch,ln=[...qzText(q)[0]||''];const C={d:'#ff6b5e',u:'#5b9bff',w:'#f2c27b',r:'#b08cf0',a:'#7fd08a'};
   return `<p class="qz-pmv"><small>音準記號</small>${ln.map((ch,ci)=>{if(/\s/.test(ch))return ' ';const k='0:'+ci,m=W.mk[k],z=W.kz[k];if(!m&&!z)return `<span>${esc(ch)}</span>`;const ic=(M.find(x=>x[0]===m)||[])[1]||'';
     return `<span class="pm" style="--qc:${C[m]||'#e88fb4'}">${esc(ch)}<i>${ic}${z?'😬':''}</i></span>`}).join('')}</p>`}
 (()=>{const s=document.createElement('style');s.textContent=`.qz-pmv{margin:6px 0 2px;font-size:26px;letter-spacing:.12em;color:#e9dfcc}.qz-pmv small{display:block;font-size:11px;letter-spacing:0;color:var(--muted);margin-bottom:10px}.qz-pmv .pm{position:relative;display:inline-block;box-shadow:inset 0 -3px 0 var(--qc)}.qz-pmv .pm i{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-style:normal;font-size:13px;color:var(--qc);letter-spacing:0;white-space:nowrap}`;document.head.appendChild(s)})();
