@@ -481,7 +481,7 @@ const SCENES={
   }
 };
 // 版本號：每次改這頁就加 1。打開時會偷偷抓最新版比對，比較新就自動重新載入，避免 iPad 一直顯示舊的
-const VER=245;
+const VER=246;
 fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER=(\d+);/);if(m&&+m[1]>VER){const dq=new URLSearchParams(location.search).get('do');location.replace(location.pathname+'?v='+m[1]+(dq?'&do='+encodeURIComponent(dq):'')+location.hash)}}).catch(()=>{});
 const LKEY='scene-lyrics-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1365,8 +1365,8 @@ const qmShow=()=>{try{return localStorage.getItem('scene-qmk-show')==='1'}catch(
 function qmLayer(){try{const A=JSON.parse(localStorage.getItem('scene-qword')||'{}')||{},c=(A[key]||{}).pitch||{};const mk=c.mk||{},kz=c.kz||{};Object.keys(mk).forEach(k=>{if(mk[k]==='k'){kz[k]=1}});return {mk,kz}}catch(e){return {mk:{},kz:{}}}}
 const QMC={d:'#78a5ff',u:'#e8806f',w:'#f2c27b',r:'#b08cf0',a:'#7fd08a',k:'#e88fb4'};
 function qmText(l,j){if(!qmShow())return esc(l);const {mk,kz}=qmLayer(),M=(typeof QMARKS!=='undefined'?QMARKS.pitch:[]);let any=false;
-  const out=[...l].map((ch,ci)=>{const k=j+':'+ci,m=mk[k]&&mk[k]!=='k'?mk[k]:'',z=!!kz[k];if(!m&&!z)return esc(ch);any=true;const ic=(M.find(x=>x[0]===m)||[])[1]||({d:'↑',u:'↓',w:'〰',r:'♫',a:'⚠'})[m]||'';
-    return `<span class="qmc${ic&&z?' two':''}" style="--qc:${QMC[m]||QMC.k}">${esc(ch)}${ic?`<i>${ic}</i>`:''}${z?`<i class="qz${ic?' up':''}">😬</i>`:''}</span>`}).join('');return any?out:esc(l)}
+  const two=[...l].some((ch,ci)=>{const k=j+':'+ci;return mk[k]&&mk[k]!=='k'&&kz[k]});const out=[...l].map((ch,ci)=>{const k=j+':'+ci,m=mk[k]&&mk[k]!=='k'?mk[k]:'',z=!!kz[k];if(!m&&!z)return esc(ch);any=true;const ic=(M.find(x=>x[0]===m)||[])[1]||({d:'↑',u:'↓',w:'〰',r:'♫',a:'⚠'})[m]||'';
+    return `<span class="qmc${two?' two':''}" style="--qc:${QMC[m]||QMC.k}">${esc(ch)}${ic?`<i>${ic}</i>`:''}${z?`<i class="qz${two?' up':''}">😬</i>`:''}</span>`}).join('');return any?out:esc(l)}
 function lnHtml(l,j){const m=noteOf(j),p=pNote(j);return `<span class="ln${m.hl?' hl':''}${m.x?' x':''}" data-l="${j}">${qmText(l,j)}${m.t?`<span class="nt">${esc(m.t)}</span>`:''}${p?`<span class="pn">${esc(p)}</span>`:''}</span>`}
 function refreshNotes(){const on=document.getElementById('toc');show(cur,false);lightLine();if(on){const y=on.scrollTop;openToc();document.getElementById('toc').scrollTop=y}}
 function openNote(j){
@@ -1459,6 +1459,6 @@ render();
 </script>
 <script src="../keyshift.js?v=60"></script>
 <script src="studio.js?v=224"></script>
-<script src="quiz.js?v=245"></script>
+<script src="quiz.js?v=246"></script>
 </body>
 </html>
