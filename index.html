@@ -691,7 +691,7 @@ function licenseWarnings(){
 }
 // 繼續測驗：讀情境頁題組存的最後一份卷（同一個網站，localStorage 共用）
 // 主畫面自己也會更新：伺服器上的主畫面比較新，就重新載入（iPad 會把舊的主畫面存著）
-const HOMEV=5;
+const HOMEV=6;
 fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const HOMEV=(\d+);/);if(m&&+m[1]>HOMEV)location.replace(location.pathname+'?h='+m[1]+location.hash)}).catch(()=>{});
 // 版本號：跟情境頁（題組、錄音室）同一個號碼，打開 App 就看得到
 fetch('scene/index.html?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER=(\d+);/),e=document.getElementById('appver');if(m&&e)e.textContent='v'+m[1]}).catch(()=>{});
@@ -699,8 +699,10 @@ function quizCont(){let A={};try{A=JSON.parse(localStorage.getItem('scene-pquiz-
   const ks=Object.keys(A).filter(k=>A[k]&&A[k].ids&&A[k].ids.length);if(!ks.length)return '';
   ks.sort((a,b)=>(A[b].t||0)-(A[a].t||0));const k=ks[0],l=A[k];
   return `<a class="panel visionEntry qcont" href="scene/index.html?do=quiz-cont&t=${Date.now()}#${encodeURIComponent(k)}" style="text-decoration:none;color:inherit"><span class="eyebrow">QUIZ</span><b>繼續測驗${l.song?'・'+esc(l.song):''}</b><span class="muted small">${l.name?esc(l.name)+'・':''}第 ${(l.i||0)+1} / ${l.ids.length} 題 →</span></a>`}
+// 下一場：她都先把排好的場寫進紀錄，所以優先抓紀錄裡今天以後最近的一場
+function upRec(){const t=today();return Object.entries(S.records).map(([id,r])=>({id,...r})).filter(r=>r.date&&r.date>=t&&r.status!=='取消').sort((a,b)=>(a.date+(a.slot==='晚'?'2':a.slot==='午'?'1':'0')).localeCompare(b.date+(b.slot==='晚'?'2':b.slot==='午'?'1':'0')))[0]||null}
 function vToday(){
-  const n=next(), v=S.venues[n.venueId], info=setlistInfo(n.setlist||[]);
+  const n0=next(),up=upRec(),n=up?{...n0,date:up.date,slot:up.slot,venueId:up.venueId,partner:up.partner,note:up.note}:n0, v=S.venues[n.venueId], info=setlistInfo(n.setlist||[]);
   const checks=sorted('checks','order'), checked=n.checked||{}, rain=!!n.rain;
   const pre=checks.filter(c=>GROUPS.includes(c.group));
   const done=pre.filter(c=>checked[c.id]).length;
@@ -708,11 +710,11 @@ function vToday(){
   h+=`<button class="panel visionEntry" data-tab="vision"><span class="eyebrow">MY VOCAL VISION</span><b>我的 Vocal 願景</b><span class="muted small">出發前先來這裡看一下 →</span></button>`;
   licenseWarnings().forEach(w=>h+=`<div class="banner warn">${esc(w)}</div>`);
   h+='<section class="sec">';
-  const past=!!n.date&&n.date<today(),hasRec=past&&Object.values(S.records).some(r=>r.date===n.date);
+  const past=!up&&!!n.date&&n.date<today(),hasRec=past&&Object.values(S.records).some(r=>r.date===n.date);
   if(n.date){
-    h+=`<div class="show"><div><div class="label">${past?'上次排的這場已經過了'+(hasRec?'（已經寫過紀錄）':'')+'，要排新的一場嗎？':'下一場'}</div><div class="when"${past?' style="opacity:.5"':''}>${esc(fmtD(n.date))} ${esc(n.slot||'')}</div><div class="where">${v?esc(v.name)+' <span class="chip">'+esc(v.city||'')+'</span>':'<span class="muted">還沒選場地</span>'}</div></div>
+    h+=`<div class="show"><div><div class="label">${past?'上次排的這場已經過了'+(hasRec?'（已經寫過紀錄）':'')+'，要排新的一場嗎？':'下一場'+(up?'<span class="muted">（從紀錄抓的）</span>':'')}</div><div class="when"${past?' style="opacity:.5"':''}>${esc(fmtD(n.date))} ${esc(n.slot||'')}</div><div class="where">${v?esc(v.name)+' <span class="chip">'+esc(v.city||'')+'</span>':'<span class="muted">還沒選場地</span>'}</div></div>
     <dl class="kv"><dt>搭檔</dt><dd>${esc(partnerName(n.partner)||'我自己')}</dd>${v&&(v.outlet||v.shelter||v.ground)?`<dt>場地</dt><dd>${esc([v.outlet&&'插座：'+v.outlet,v.ground&&'地面：'+v.ground,v.shelter&&'遮雨：'+v.shelter].filter(Boolean).join('、'))}</dd>`:''}${n.note?`<dt>備註</dt><dd>${esc(n.note)}</dd>`:''}</dl>
-    <div class="btns">${past?'<button class="btn sm primary" data-act="plan">安排下一場</button>':'<button class="btn sm" data-act="plan">編輯這場</button>'}<button class="btn sm ${rain?'primary':''}" data-act="rain" aria-pressed="${rain}">${rain?'☂ 雨天模式開':'☂ 雨天模式'}</button></div></div>`;
+    <div class="btns">${up?`<button class="btn sm" data-edit-record="${esc(up.id)}">編輯這場</button>`:past?'<button class="btn sm primary" data-act="plan">安排下一場</button>':'<button class="btn sm" data-act="plan">編輯這場</button>'}<button class="btn sm ${rain?'primary':''}" data-act="rain" aria-pressed="${rain}">${rain?'☂ 雨天模式開':'☂ 雨天模式'}</button></div></div>`;
   }else{
     h+=`<div class="empty"><p>還沒排下一場。</p><button class="btn primary" data-act="plan">安排下一場</button></div>`;
   }
@@ -1273,7 +1275,7 @@ function recordSheet(id,prefill){
       rv:{people:$('#rv-people').value.trim(),matter:$('#rv-matter').value.trim(),time:$('#rv-time').value.trim(),place:$('#rv-place').value.trim(),thing:$('#rv-thing').value.trim()},
       ts:(id&&S.records[id].ts)||Date.now()};
     put('records',id||uid('r'),o);
-    if(!id&&(prefill||(next().date&&o.date>=next().date))){const n=clone(next());n.checked={};n.rain=false;n.date='';n.note='';put('meta','next',n);toast('已記錄，清單已重置')} else toast('已儲存');
+    if(!id&&prefill){const n=clone(next());n.checked={};n.rain=false;n.date='';n.note='';put('meta','next',n);toast('已記錄，清單已重置')} else toast('已儲存');
     return true;
   },id?{onDelete:()=>{del('records',id);toast('已刪除這場紀錄')}}:{});
   const sync=()=>{if(!partnerName($('#r-partner').value))$('#r-mine').value=$('#r-total').value;$('#r-solo-hint').hidden=!!partnerName($('#r-partner').value)};
@@ -1626,7 +1628,7 @@ document.addEventListener('click',e=>{
     case 'plan':return planSheet();
     case 'setlist':return setlistSheet();
     case 'rain':{const n=clone(next());n.rain=!n.rain;put('meta','next',n);return}
-    case 'finish':{const n=next();return recordSheet(null,{date:n.date||today(),slot:n.slot||'晚',status:'表演',venueId:n.venueId||'',partner:n.partner||'',songs:[...(n.setlist||[])]})}
+    case 'finish':{const u=upRec();if(u){const n=clone(next());n.checked={};n.rain=false;put('meta','next',n);return recordSheet(u.id)}const n=next();return recordSheet(null,{date:n.date||today(),slot:n.slot||'晚',status:'表演',venueId:n.venueId||'',partner:n.partner||'',songs:[...(n.setlist||[])]})}
     case 'reset-checks':if(!confirmTap(t))return;{const n=clone(next());n.checked={};put('meta','next',n);toast('清單已重置');return}
     case 'site-reset':if(!confirmTap(t))return;put('meta','site',{});toast('已回到預設位置');return;
     case 'merge-on':window.mergePrev=true;packEdit=false;return render();
