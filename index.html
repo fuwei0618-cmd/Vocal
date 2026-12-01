@@ -691,7 +691,7 @@ function licenseWarnings(){
 }
 // 繼續測驗：讀情境頁題組存的最後一份卷（同一個網站，localStorage 共用）
 // 主畫面自己也會更新：伺服器上的主畫面比較新，就重新載入（iPad 會把舊的主畫面存著）
-const HOMEV=3;
+const HOMEV=4;
 fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const HOMEV=(\d+);/);if(m&&+m[1]>HOMEV)location.replace(location.pathname+'?h='+m[1]+location.hash)}).catch(()=>{});
 // 版本號：跟情境頁（題組、錄音室）同一個號碼，打開 App 就看得到
 fetch('scene/index.html?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER=(\d+);/),e=document.getElementById('appver');if(m&&e)e.textContent='v'+m[1]}).catch(()=>{});
@@ -1228,7 +1228,7 @@ function vLog(){
 function recRow(r){
   const v=S.venues[r.venueId];const p=partnerName(r.partner);
   let st=r.status==='取消'?`<span class="chip warn">取消${r.cancelReason?'・'+esc(r.cancelReason):''}</span>`:r.status==='觀摩'?'<span class="chip accent">觀摩</span>':showMoney()?`<span class="chip coin num">${money(r.total)}</span>`:'';
-  return `<li><button class="row" data-edit-record="${esc(r.id)}"><div class="main"><div class="title">${esc(fmtD(r.date))} ${esc(r.slot||'')}　${esc(v?v.name:'（未選場地）')}</div><div class="sub">${esc([p?'和 '+p:'',r.status==='表演'&&p&&showMoney()?'我分到 '+money(r.mine):'',showMoney()&&r.gearFee?'收到設備費 '+money(r.gearFee):'',(r.songs||[]).length?(r.songs.length+' 首歌'):'',r.minutes?r.minutes+' 分鐘':''].filter(Boolean).join('・'))}</div></div>${st}</button></li>`;
+  return `<li><button class="row" data-edit-record="${esc(r.id)}"><div class="main"><div class="title">${esc(fmtD(r.date))} ${esc(r.slot||'')}　${esc(v?v.name:'（未選場地）')}</div><div class="sub">${esc([p?'和 '+p:'',r.status==='表演'&&p&&showMoney()?'我分到 '+money(r.mine):'',showMoney()&&r.tipMe?'指定給我 '+money(r.tipMe):'',showMoney()&&r.tipPartner?'指定給'+(p||'搭檔')+' '+money(r.tipPartner):'',showMoney()&&r.gearFee?'收到設備費 '+money(r.gearFee):'',(r.songs||[]).length?(r.songs.length+' 首歌'):'',r.minutes?r.minutes+' 分鐘':''].filter(Boolean).join('・'))}</div></div>${st}</button></li>`;
 }
 function recordSheet(id,prefill){
   const r=id?S.records[id]:(prefill||{date:today(),slot:'晚',status:'表演',songs:[]});
@@ -1243,7 +1243,9 @@ function recordSheet(id,prefill){
     <label class="f"><span>搭檔（空白就是我自己）</span><input id="r-partner" list="partners" value="${esc(partnerName(r.partner))}" autocomplete="off">${partnerList()}</label>
     <div class="f2"><label class="f"><span>總打賞</span><input id="r-total" type="number" inputmode="numeric" min="0" value="${esc(r.total??'')}"></label>
     <label class="f"><span>我的分潤</span><input id="r-mine" type="number" inputmode="numeric" min="0" value="${esc(r.mine??'')}"></label></div>
-    <label class="f"><span>收到的設備費（不算進打賞分潤）</span><input id="r-gearfee" type="number" inputmode="numeric" min="0" value="${esc(r.gearFee??'')}" placeholder="例：搭檔給的設備費"></label>
+    <div class="f2"><label class="f"><span>指定給我的打賞（不分）</span><input id="r-tipme" type="number" inputmode="numeric" min="0" value="${esc(r.tipMe??'')}" placeholder="分得出是給我的"></label>
+    <label class="f"><span>指定給搭檔的打賞（不分）</span><input id="r-tippt" type="number" inputmode="numeric" min="0" value="${esc(r.tipPartner??'')}" placeholder="例：阿婆給馨云的"></label></div>
+    <label class="f"><span>搭檔轉給我的設備費</span><input id="r-gearfee" type="number" inputmode="numeric" min="0" value="${esc(r.gearFee??'')}" placeholder="例：馨云把阿婆給的 100 給我當設備費"></label>
     <p class="small muted" id="r-solo-hint" style="margin:-6px 0 0">自己一個人唱時，分潤會跟著總打賞自動填。</p>
     <div class="f2"><label class="f"><span>場主</span><input id="r-host" value="${esc(r.host||'')}"></label>
     <label class="f"><span>時長（分鐘）</span><input id="r-min" type="number" inputmode="numeric" min="0" value="${esc(r.minutes??'')}"></label></div>
@@ -1265,7 +1267,7 @@ function recordSheet(id,prefill){
     if(!partnerName(partner)&&total!=null)mine=total;
     const o={...(id?S.records[id]:{}),date,slot:(document.querySelector('input[name=r-slot]:checked')||{}).value||'',status,
       cancelReason:status==='取消'?((document.querySelector('input[name=r-reason]:checked')||{}).value||''):'',
-      venueId:$('#r-venue').value,partner,total,mine,gearFee:$('#r-gearfee').value===''?null:+$('#r-gearfee').value,host:$('#r-host').value.trim(),minutes:$('#r-min').value===''?null:+$('#r-min').value,
+      venueId:$('#r-venue').value,partner,total,mine,gearFee:$('#r-gearfee').value===''?null:+$('#r-gearfee').value,tipMe:$('#r-tipme').value===''?null:+$('#r-tipme').value,tipPartner:$('#r-tippt').value===''?null:+$('#r-tippt').value,host:$('#r-host').value.trim(),minutes:$('#r-min').value===''?null:+$('#r-min').value,
       rental:$('#r-rental').value.trim(),songs:[...document.querySelectorAll('input[name=r-song]:checked')].map(x=>x.value),note:$('#r-note').value.trim(),
       rv:{people:$('#rv-people').value.trim(),matter:$('#rv-matter').value.trim(),time:$('#rv-time').value.trim(),place:$('#rv-place').value.trim(),thing:$('#rv-thing').value.trim()},
       ts:(id&&S.records[id].ts)||Date.now()};

@@ -61,15 +61,15 @@ body.op .chainbar small{display:none}body.op .chainbar.grp{padding:0 16px;gap:24
 .bar .now b{font-family:var(--display);font-size:15px;margin:0 4px}.bar .now span{color:var(--muted);letter-spacing:0;margin-left:2px}
 /* 點螢幕換段：整個畫面都是按鈕，左邊三分之一往回 */
 .tap{position:fixed;inset:0;z-index:2;cursor:pointer}
-.sub{position:fixed;z-index:3;left:50%;transform:translateX(-50%);width:min(680px,calc(100vw - 40px));bottom:calc(env(safe-area-inset-bottom,0px) + 8vh);pointer-events:none}
-.sub p{margin:0;font-family:var(--display);font-size:20px;line-height:1.6;color:#fff;text-shadow:0 0 14px rgba(242,194,123,.35),0 1px 10px rgba(0,0,0,.95),0 0 2px #000}
-.sub .cue{font-size:12.5px;color:var(--glow);letter-spacing:.06em;text-shadow:0 1px 6px #000;margin-bottom:4px}
-.sub .cue b{font-family:var(--display);font-size:15px;margin:0 4px}.sub .cue span{color:var(--muted);letter-spacing:0;margin-left:2px}
+.sub{position:fixed;z-index:3;left:50%;transform:translateX(-50%);width:min(860px,calc(100vw - 40px));bottom:calc(env(safe-area-inset-bottom,0px) + 8vh);pointer-events:none}
+.sub p{margin:0;font-family:var(--display);font-size:28px;line-height:1.6;color:#fff;text-shadow:0 0 14px rgba(242,194,123,.35),0 1px 10px rgba(0,0,0,.95),0 0 2px #000}
+.sub .cue{font-size:14px;color:var(--glow);letter-spacing:.06em;text-shadow:0 1px 6px #000;margin-bottom:4px}
+.sub .cue b{font-family:var(--display);font-size:18px;margin:0 4px}.sub .cue span{color:var(--muted);letter-spacing:0;margin-left:2px}
 .sub .next{margin-top:12px;opacity:.38}
 .sub .ln{transition:opacity .3s,color .3s}.qmc{position:relative;display:inline-block;box-shadow:inset 0 -.2em 0 var(--qc);background:color-mix(in srgb,var(--qc) 26%,transparent);border-radius:.12em}.qmc i.qz{-webkit-text-stroke:0;font-size:.55em;top:-.95em}.qmc.two{padding-top:1.05em;background-clip:content-box}.qmc i.qz.up{top:0;font-size:.5em}.qmc.two i:not(.qz){top:.56em}.qmc i{position:absolute;left:50%;top:-.72em;transform:translateX(-50%);font-style:normal;font-size:.8em;font-weight:900;-webkit-text-stroke:.14em var(--qc);line-height:1;color:var(--qc);white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 .sub.lines .ln{opacity:.55}.sub.lines .ln.past{opacity:.3}.sub.lines .ln.on{opacity:1;color:#fff3dc;text-shadow:0 0 16px rgba(242,194,123,.75),0 1px 10px rgba(0,0,0,.95)}
 .sub .next small{display:block;font-size:11.5px;color:var(--glow);letter-spacing:.08em;margin-bottom:1px;text-shadow:0 1px 6px #000}
-.sub .next p{font-size:17px;text-shadow:0 1px 8px #000}
+.sub .next p{font-size:22px;text-shadow:0 1px 8px #000}
 .sub.swap{animation:swap .45s ease}
 @keyframes swap{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 .foot{position:fixed;z-index:3;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;pointer-events:none}
@@ -320,7 +320,7 @@ button:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
   .bar{background:var(--bg)}
   .veil{background:linear-gradient(to bottom,rgba(0,0,0,0) 0,rgba(0,0,0,0) var(--img-bottom,40%),rgba(0,0,0,.35) calc(var(--img-bottom,40%) + 40px),rgba(0,0,0,.6) 100%)}
   .sub{bottom:auto;top:calc(var(--img-bottom,40vh) + 22px)}
-  .sub p{font-size:19px}
+  .sub p{font-size:24px}
 }
 /* 物品在畫面下半部的歌（lay-top）：橫的螢幕歌詞放上面 */
 @media (orientation:landscape){
@@ -481,7 +481,7 @@ const SCENES={
   }
 };
 // 版本號：每次改這頁就加 1。打開時會偷偷抓最新版比對，比較新就自動重新載入，避免 iPad 一直顯示舊的
-const VER=244;
+const VER=245;
 fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER=(\d+);/);if(m&&+m[1]>VER){const dq=new URLSearchParams(location.search).get('do');location.replace(location.pathname+'?v='+m[1]+(dq?'&do='+encodeURIComponent(dq):'')+location.hash)}}).catch(()=>{});
 const LKEY='scene-lyrics-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1282,7 +1282,7 @@ function opAlign(g,on){const cs=[...g.querySelectorAll('.ob')];cs.forEach(e=>e.s
   [...g.querySelectorAll('.opc')].forEach(col=>col.querySelectorAll('.ob').forEach(e=>{const a=+e.dataset.al;if(a<0)return;const t=g.querySelector(`.ob[data-i="${a}"]`);if(!t)return;const d=t.getBoundingClientRect().top-e.getBoundingClientRect().top;if(d>1)e.style.marginTop=d+'px'}))}
 // 一頁排版自動縮字：整首放得進畫面為止（不用滑）。重複段左右對齊會讓字變太小時，就不對齊、直接往下接
 function opFit(){const sub=document.getElementById('sub'),g=sub&&sub.querySelector('.opg');if(!g)return;
-  const fit=on=>{let f=32;g.style.fontSize=f+'px';opAlign(g,on);while(f>22&&sub.scrollHeight>sub.clientHeight+1){f-=.5;g.style.fontSize=f+'px';opAlign(g,on)}return f};
+  const fit=on=>{let f=24;g.style.fontSize=f+'px';opAlign(g,on);while(f>16&&sub.scrollHeight>sub.clientHeight+1){f-=.5;g.style.fontSize=f+'px';opAlign(g,on)}return f};
   const fn=fit(false),fa=fit(true);if(fa<fn-1)fit(false)}
 // 從「今天練什麼」帶過來：?do=map|lyr|beat|pitch|sing|hum|studio|nat，打開對應的東西並給一句提示
 // App 剛好更新版本會重新載入：先把要做的事記在 sessionStorage，新版本接著做
@@ -1459,6 +1459,6 @@ render();
 </script>
 <script src="../keyshift.js?v=60"></script>
 <script src="studio.js?v=224"></script>
-<script src="quiz.js?v=244"></script>
+<script src="quiz.js?v=245"></script>
 </body>
 </html>
