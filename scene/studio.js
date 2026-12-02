@@ -97,7 +97,7 @@ function peaksOf(buf){
   for(let i=0;i<n;i++){let m=0;const a=i*hop,b=Math.min(buf.length,a+hop);for(const d of ch)for(let j=a;j<b;j+=4){const v=d[j]<0?-d[j]:d[j];if(v>m)m=v}p[i]=m}
   return p;
 }
-async function takeBuf(k){if(S.bufs.has(k.id))return S.bufs.get(k.id);let b=null;try{b=await decodeHead(k.blob)}catch(e){}const v=b?{buf:b,peaks:peaksOf(b)}:null;S.bufs.set(k.id,v);return v}
+async function takeBuf(k){if(S.bufs.has(k.id))return S.bufs.get(k.id);let b=null;try{b=await decodeHead(k.cblob&&typeof qzUseCl==='function'&&typeof Q!=='undefined'&&Q&&qzUseCl()?k.cblob:k.blob)}catch(e){}const v=b?{buf:b,peaks:peaksOf(b)}:null;S.bufs.set(k.id,v);return v}
 // 看到的時間範圍
 function sView0(){if(S.sel){const [a,b]=S.sel,pad=Math.max(2,(b-a)*.08);S.view=[Math.max(0,a-pad),Math.min(S.dur||b+pad,b+pad)]}else S.view=[0,S.dur||60]}
 function sX(t,w){const [v0,v1]=S.view;return (t-v0)/(v1-v0)*w}

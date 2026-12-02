@@ -239,6 +239,46 @@ function qzNext(){if(!Q||!S)return;const it=Q.seq&&Q.seq.shift();if(!it){Q.seq=n
   if(qzSpeed()<1){qzSlow(Q.act,it.ids,Math.max(0,it.r[0]-.15),it.r[1]+.1,it.who);return}
   qzHear(it.ids);S.loop=false;S.stopAt=it.r[1]+.1;Q.who=it.who;sPlay(Math.max(0,it.r[0]-.15));qzRender()}
 function qzAlt(q){const its=[];qzRanges(q).forEach(r=>{its.push({ids:qzCI([qzRef()]),r,who:'原唱'});its.push({ids:qzCI(['me']),r,who:'我'})});qzSeq('alt',its)}
+// ---------- 🧽 去伴奏（實驗）：錄音時喇叭放的伴奏會被麥克風收進去；用「當時放了什麼」去估它，從錄音裡壓掉 ----------
+// 原本的錄音不動，去掉的版本另外存在 k.cblob；「我的聲音：原始／去伴奏」切換要聽哪一個
+const qzUseCl=()=>{try{return localStorage.getItem('scene-pquiz-clean')!=='0'}catch(e){return true}};
+function qzTakeOf(q){const [x,y]=qzRecRange(q);return takes.filter(k=>{const d=kd(k);return k.start+d<y&&k.end+d>x}).sort((a,b)=>b.at-a.at)[0]||null}
+function qzFFT(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let len=2;len<=n;len<<=1){const a=(inv?2:-2)*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const u=i+j,v=u+len/2,xr=re[v]*cr-im[v]*ci,xi=re[v]*ci+im[v]*cr;re[v]=re[u]-xr;im[v]=im[u]-xi;re[u]+=xr;im[u]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}
+  if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n}}
+function qzMono(b){const d=b.getChannelData(0);if(b.numberOfChannels<2)return d;const e=b.getChannelData(1),o=new Float32Array(d.length);for(let i=0;i<d.length;i++)o[i]=(d[i]+e[i])/2;return o}
+async function qzClean(k){const kb=await takeBuf(k);if(!kb||!kb.buf)return false;
+  // 用原始錄音（就算現在在聽去伴奏版）
+  let raw=kb.buf;if(k.cblob&&qzUseCl()){try{raw=await decodeHead(k.blob)}catch(e){return false}}
+  const x=raw.getChannelData(0),sr=raw.sampleRate,o=k.start-(k.lead||0);/* 喇叭聲跟錄音時間走（不管她手動挪對齊） */
+  // 當時喇叭放的：接唱點之前放 p0，之後放 p1（舊錄音沒記，就當整段都是伴奏）
+  const sw=k.sw||{},p0=sw.p0||(qLane('inst')?'inst':'orig'),p1=sw.p1===undefined?p0:sw.p1,at=sw.at==null?-1e9:sw.at;
+  const ln=id=>{const l=id&&S.lanes.find(z=>z.id===id&&z.buf);return l?{d:qzMono(l.buf),sr:l.buf.sampleRate,g:(l.vol==null?1:l.vol)*laneNorm(l)}:null},L0=ln(p0),L1=ln(p1);
+  if(!L0&&!L1)return false;
+  const ref=lag=>{const r=new Float32Array(x.length);for(let i=0;i<x.length;i++){const t=o+i/sr+lag,L=t<at?L0:L1;if(!L)continue;const f=t*L.sr,j=Math.floor(f);if(j<0||j+1>=L.d.length)continue;r[i]=L.g*(L.d[j]+(L.d[j+1]-L.d[j])*(f-j))}return r};
+  const N=2048,H=512,K=N/2+1,win=new Float32Array(N).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/N)),F=Math.ceil(x.length/H)+1;
+  const spec=a=>{const M=[],P=[];for(let f=0;f<F;f++){const re=new Float32Array(N),im=new Float32Array(N),s0=f*H-N/2;for(let i=0;i<N;i++){const j=s0+i;if(j>=0&&j<a.length)re[i]=a[j]*win[i]}qzFFT(re,im);M.push(re);P.push(im)}return [M,P]};
+  const lmag=([A,B])=>A.map((re,f)=>{const o2=new Float32Array(K);for(let k2=0;k2<K;k2++)o2[k2]=Math.log(1e-6+Math.hypot(re[k2],B[f][k2]));return o2});
+  // 找喇叭聲在錄音裡晚了多少：兩邊的頻譜一格一格錯開比（−0.08～+0.25 秒），再用 1/4 格細調
+  const zm=L=>{for(let k2=0;k2<K;k2++){let m=0;L.forEach(v=>m+=v[k2]);m/=L.length;L.forEach(v=>v[k2]-=m)}return L};
+  const sc=(LX,LR,s)=>{let c=0;for(let f=0;f<LX.length;f++){const g=f-s;if(g<0||g>=LR.length)continue;const a=LX[f],b=LR[g];for(let k2=2;k2<K>>1;k2++)c+=a[k2]*b[k2]}return c};
+  const XS=spec(x),LX=zm(lmag(XS));let best=0,bv=-1e18;{const LR=zm(lmag(spec(ref(0))));for(let s2=-Math.round(.08*sr/H);s2<=Math.round(.25*sr/H);s2++){const c=sc(LX,LR,s2);if(c>bv){bv=c;best=s2*H/sr}}}
+  {let b2=best,v2=-1e18;for(const d of [-.375,-.25,-.125,0,.125,.25,.375]){const lg=best+d*H/sr,c=sc(LX,zm(lmag(spec(ref(-lg)))),0);if(c>v2){v2=c;b2=lg}}best=b2}
+  const R=ref(-best);
+  const [XR,XI]=XS,[RR,RI]=spec(R),mag=(a,b,f,k2)=>Math.hypot(a[f][k2],b[f][k2]);
+  // 每個頻率：麥克風收到的伴奏大約是放出去的幾倍（取比較小的那幾格＝她沒在唱的時候）
+  const Hk=new Float32Array(K),tmp=[];for(let k2=0;k2<K;k2++){tmp.length=0;let mx=0;for(let f=0;f<F;f++)mx=Math.max(mx,mag(RR,RI,f,k2));for(let f=0;f<F;f++){const r=mag(RR,RI,f,k2);if(r>mx*.05)tmp.push(mag(XR,XI,f,k2)/r)}tmp.sort((a,b)=>a-b);Hk[k2]=tmp.length>4?tmp[Math.floor(tmp.length*.2)]:0}
+  const Hs=new Float32Array(K);for(let k2=0;k2<K;k2++){let s=0,n=0;for(let j=-3;j<=3;j++){const q2=k2+j;if(q2>=0&&q2<K){s+=Hk[q2];n++}}Hs[k2]=s/n}
+  const out=new Float32Array(x.length),norm=new Float32Array(x.length),rs=new Float32Array(K),gp=new Float32Array(K).fill(1);
+  for(let f=0;f<F;f++){const re=XR[f],im=XI[f];for(let k2=0;k2<K;k2++){const r=mag(RR,RI,f,k2);rs[k2]=Math.max(r,rs[k2]*.75);/* 殘響拖尾 */const xm=Math.hypot(re[k2],im[k2])+1e-9,est=1.6*Hs[k2]*rs[k2];let g=Math.max(.06,1-est/xm);g=.7*g+.3*gp[k2];gp[k2]=g;re[k2]*=g;im[k2]*=g;if(k2>0&&k2<N/2){re[N-k2]=re[k2];im[N-k2]=-im[k2]}}
+    qzFFT(re,im,true);const s0=f*H-N/2;for(let i=0;i<N;i++){const j=s0+i;if(j>=0&&j<x.length){out[j]+=re[i]*win[i];norm[j]+=win[i]*win[i]}}}
+  for(let i=0;i<x.length;i++)out[i]=norm[i]>1e-6?out[i]/norm[i]:0;
+  const b=S.ctx.createBuffer(1,out.length,sr);b.copyToChannel(out,0);k.cblob=toWav(b);k.clag=best;
+  if(qzUseCl())S.bufs.set(k.id,{buf:b,peaks:peaksOf(b)});await saveTakes();return true}
+async function qzClSwap(on){try{localStorage.setItem('scene-pquiz-clean',on?'1':'0')}catch(e){}sStop();
+  for(const k of takes)if(k.cblob){let b=null;try{b=await decodeHead(on?k.cblob:k.blob)}catch(e){}if(b)S.bufs.set(k.id,{buf:b,peaks:peaksOf(b)})}sDraw();qzRender()}
+function qzClRow(q){const k=qzTakeOf(q);if(!k)return '';const u=qzUseCl();
+  return `<div class="qz-st qz-cl"><span>我的聲音</span>${k.cblob?`<div class="qz-seg"><button data-q="clsw" data-v="0" class="${!u?'on':''}">原始錄音</button><button data-q="clsw" data-v="1" class="${u?'on':''}">🧽 去伴奏</button></div><button data-q="clean" class="qz-clre">重做</button>`:`<button data-q="clean">${Q.cleaning?'處理中…':'🧽 去伴奏（實驗）'}</button>`}</div>`}
 // 比一比加伴奏（她要比一比時也能調伴奏）：開了就把伴奏軌一起放，大小用音量列的「伴奏」
 const qzCmpInst=()=>{try{return localStorage.getItem('scene-pquiz-cmpinst')==='1'}catch(e){return false}};
 const qzCI=ids=>qzCmpInst()&&qLane('inst')&&!ids.includes('inst')&&!ids.includes('orig')?[...ids,'inst']:ids;
@@ -264,14 +304,14 @@ function qzMind(q){const L=getLines();
 function qzRec(q,quiet){qzSlowStop();if(S.recd){sRecStop();return}const [x,y]=qzCut(q)||qzRecRange(q);/* 有框選就只錄框起來那段 */sStop();Q.seq=null;// 接唱：前奏放原唱（有人聲）帶妳進來，輪到妳就只剩伴奏；句首音題只放伴奏，練自己找音
   const solo=q.cat==='pitch'&&(quiet||(qzGet(q.id).m||q.m)==='solo')&&!!qLane('orig'),sw=solo||(q.t!=='f'&&q.cat!=='beat'&&qLane('inst')&&qLane('orig'));Q.swMute=solo;qzHear([sw?'orig':qzBack()]);Q.swAt=sw?Math.max(0,Math.min(x,qzOnset(q.l!=null?qzLineRange(q.l)[0]:x))):null;S.sel=[x,y];S.loop=true;S.stopAt=0;S.pos=x;Q.act='';
   // 一定唱到題目結尾就自動停（不靠段落長度判斷）
-  Q.recR=[x,y];S.pre=4;sRecStart().then(()=>{S.pre=0;const r=S&&S.recd;if(!r)return qzRender();r.until=Math.min(S.dur,y+.5);
+  Q.recR=[x,y];Q.recSw={p0:sw?'orig':qzBack(),p1:sw?(solo?null:(qLane('inst')?'inst':qzBack())):(sw?null:qzBack()),at:sw?Q.swAt:null};S.pre=4;sRecStart().then(()=>{S.pre=0;const r=S&&S.recd;if(!r)return qzRender();r.until=Math.min(S.dur,y+.5);
     // 保險：畫面時間沒在走（iPad 背景/省電）也照真實秒數停
     const ms=(r.until-r.from+1.5)*1000;setTimeout(()=>{if(S&&S.recd===r)sRecStop()},ms);qzRender()})}
 // 題組的錄音：同一題只留最新一次，舊的自動丟掉，裝置才不會被塞滿
 const _qzSave=saveTakes;
 saveTakes=async function(){
   if(Q&&Q.recR&&takes.length){const nw=takes[takes.length-1],[x,y]=Q.recR;
-    if(!nw.qz&&Date.now()-nw.at<60000){nw.qz=1;takes=takes.filter(k=>k===nw||!(k.qz&&k.start<y&&k.end>x))}Q.recR=null}
+    if(!nw.qz&&Date.now()-nw.at<60000){nw.qz=1;if(Q.recSw)nw.sw=Q.recSw;takes=takes.filter(k=>k===nw||!(k.qz&&k.start<y&&k.end>x))}Q.recR=null}
   try{await putFile(key+'|takes',takes)}catch(e){
     // 空間不夠：先丟掉題組的舊錄音（只留最新一次）再存一次
     const nw=takes[takes.length-1],n0=takes.length;takes=takes.filter(k=>k===nw||!k.qz);
@@ -440,7 +480,7 @@ function qzRender(){
   const sc=SCENES[key],n=Q.list.length,q=Q.list[Q.i],C=QCAT[q.cat],r=qzGet(q.id),m=r.m||q.m,st=sc.steps[q.s],[a,b]=qzRange(q),[ra,rb]=qzRecRange(q),
     on=x=>(S.playing||Q.slow)&&Q.act===x?' on':'',recd=!!S.recd,has=qzHas(ra,rb),A=qzAllLines(),L=getLines(),nm=Object.keys(qzMkOf(q).mk).length;
   const who=`<div class="qz-st qz-who">${Q.who?`<span class="${Q.who==='我'?'me':'ref'}">▶ 正在放：${Q.who}</span>`:`<span>${q.cat==='beat'?'輪流比＝原唱開口、妳開口，聽是不是同一刻':'輪流比＝原唱一句、妳一句；聽到不對的字，在右邊點它'}</span>`}</div>`;
-  const cmp=n0=>`<div class="qz-st qz-cmp"><b>${n0}</b><span>比一比</span><div class="qz-seg"><button data-q="alt" class="${on('alt')}" ${has?'':'disabled'}>${on('alt')?'⏹ 停':'輪流比'}</button><button data-q="cmp" data-c="both" class="${on('both')}" ${has?'':'disabled'}>${on('both')?'⏹ 停':'原唱＋我'}</button><button data-q="cmp" data-c="me" class="${on('me')}" ${has?'':'disabled'}>${on('me')?'⏹ 停':'只聽我'}</button><button data-q="cmp" data-c="ref" class="${on('ref')}">${on('ref')?'⏹ 停':'只聽原唱'}</button></div></div>${Q.who?who:''}`;
+  const cmp=n0=>`<div class="qz-st qz-cmp"><b>${n0}</b><span>比一比</span><div class="qz-seg"><button data-q="alt" class="${on('alt')}" ${has?'':'disabled'}>${on('alt')?'⏹ 停':'輪流比'}</button><button data-q="cmp" data-c="both" class="${on('both')}" ${has?'':'disabled'}>${on('both')?'⏹ 停':'原唱＋我'}</button><button data-q="cmp" data-c="me" class="${on('me')}" ${has?'':'disabled'}>${on('me')?'⏹ 停':'只聽我'}</button><button data-q="cmp" data-c="ref" class="${on('ref')}">${on('ref')?'⏹ 停':'只聽原唱'}</button></div></div>${has&&!recd?qzClRow(q):''}${Q.who?who:''}`;
   // 右下角工具：對齊、框選（只有錄好之後才出現）
   const cutC=qzCut(q),tools=!recd&&(q.cat==='pitch'||q.cat==='beat')?`<div class="qz-tools">
     ${q.t==='s'&&!q.R?qzGrpRow(q):''}
@@ -569,6 +609,8 @@ app.addEventListener('click',e=>{
   if(a==='mode'){if(S.recd)return;sStop();qzSet(q.id,{m:t.dataset.m});Q.act='';qzRender()}
   else if(a==='listen'){const c=qzCut(q);if(c){const run=()=>qzPlay('listen',qzOrig(),c[0]-.05,c[1]+.05);run();if(Q.act)Q.lastRun=run;return}const [x,y]=q.cat==='beat'?qzRange(q):qzRecRange(q);qzPlay('listen',q.cat==='lyr'?[qzRef()]:qzOrig(),q.cat==='beat'?x-2:x-1.5,y+.4)}
   else if(a==='mind')qzMind(q);
+  else if(a==='clean'){const k=qzTakeOf(q);if(!k||Q.cleaning)return;Q.cleaning=1;sStop();qzRender();setTimeout(async()=>{let ok=false;try{ok=await qzClean(k)}catch(e){console.log(e)}Q.cleaning=0;if(ok&&!qzUseCl())await qzClSwap(true);qzRender();qzHint(ok?'好了：現在「只聽我」放的是去伴奏版，按「原始錄音」可以切回來比':'這次去不掉，告訴我')},50)}
+  else if(a==='clsw'){qzClSwap(t.dataset.v==='1')}
   else if(a==='cmpinst'){try{localStorage.setItem('scene-pquiz-cmpinst',qzCmpInst()?'0':'1')}catch(e){}const fn=Q.lastRun;sStop();Q.act='';Q.seq=null;qzRender();if(fn){fn();Q.lastRun=fn}}
   else if(a==='alt'){qzAlt(q);if(Q.act)Q.lastRun=()=>qzAlt(q)}/* 輪流比一直循環，按「⏹ 停」才停 */
   else if(a==='cmp'){const c=t.dataset.c,run=()=>{const [x,y]=qzCut(q)||(q.cat==='pitch'?qzRecRange(q):qzRange(q)),k=qzCut(q)?.05:.5;qzPlay(c,qzCI(c==='both'?[qzRef(),'me']:c==='ref'?[qzRef()]:['me']),x-k,y+(qzCut(q)?.05:.3))};run();if(qzCut(q)&&Q.act)Q.lastRun=run}
@@ -707,6 +749,7 @@ app.addEventListener('input',e=>{const t=e.target;if(!Q||t.dataset.q!=='note'||!
 .qz-msub{margin-top:6px;padding-top:4px;border-top:1px dashed var(--line)}.qz-msub h6,.qz-mx{margin:4px 0 2px;font-size:12px;font-weight:600;color:#f2c27b;letter-spacing:.05em}.qz-grip{font-style:normal;font-size:18px;color:var(--muted);padding:2px 8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.qz-drag.dragging{background:rgba(242,194,123,.14);border-radius:8px;position:relative;z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .qz-wk{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:2px 0 8px}.qz-wk .sep{width:1px;height:20px;background:var(--line);margin:0 4px}#studio .qz-wk button.wr.on{background:rgba(232,128,111,.22);border-color:#e8806f;color:#ffb3ab}.qz-parts .qz-n{margin:-2px 0 6px;font-size:12px;color:var(--muted)}#studio .qz-wk button{padding:5px 12px;font-size:13px;border-radius:999px}#studio .qz-wk button.on{background:rgba(242,194,123,.2);border-color:#f2c27b;color:#f2c27b}.qz-wk small{margin-left:5px;color:var(--muted);font-size:11px}
 .qz-lyr span i.kzi{top:auto;bottom:-9px;right:auto;left:-6px;font-size:11px;text-shadow:none}.qz-lyr span.kz{box-shadow:inset 0 -3px 0 rgba(240,140,190,.75)}
+.qz-cl{gap:8px}.qz-cl>span{color:var(--muted);font-size:13px}#s-quiz .qz-clre{font-size:12px;padding:4px 10px}
 .qz-vols{align-items:flex-start}.qz-vg{display:flex;flex-wrap:wrap;gap:4px 14px;flex:1}.qz-vl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}.qz-vl span{min-width:4.6em}.qz-vl input{width:110px;accent-color:#f2c27b}.qz-vl i{font-style:normal;font-size:12px;min-width:36px;color:var(--text,#eee)}#s-quiz .qz-ci{flex:none;font-size:12px;padding:4px 10px}#s-quiz .qz-ci.on{background:#f2c27b;color:#2a1c08;border-color:#f2c27b}
 .qz-rv{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);margin-left:auto;padding-left:6px;white-space:nowrap;flex:none}.qz-rv input{width:72px;accent-color:#f2c27b}
 #qz-ex{position:fixed;inset:0;z-index:400;background:rgba(10,8,6,.72);display:flex;align-items:center;justify-content:center}
