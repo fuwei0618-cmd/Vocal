@@ -197,9 +197,17 @@ async function qzMix(q){ // 鋼琴音疊在原唱上，用這句的開頭到結�
 const qzBadAll=()=>{try{return JSON.parse(qzLS('scene-tonebad')||'{}')||{}}catch(e){return {}}};
 function qzToneSel(N){return (Q.toneSel&&Q.toneSel.k===N.k)?Q.toneSel.i:[]}
 function qzToneRow(q){const N=qzNotes(q);if(!N)return '';
-  if(Q.toneOpen!==q.id)return `<div class="qz-tr"><span class="qz-tl">音高提示</span><button data-q="topen">💡 打開提示（簡譜音）</button><span class="qz-tg">先自己聽原唱，真的卡住再打開</span></div>`;
+  if(Q.toneOpen!==q.id)return `<div class="qz-tr"><span class="qz-tl">音高提示</span><button data-q="topen">💡 打開提示（簡譜音）</button><span class="qz-tg">先自己聽原唱，真的卡住再打開</span><button data-q="jp" class="qz-jpb">📄 看簡譜</button></div>`;
   const sel=qzToneSel(N),bad=(qzBadAll()[key]||{}),lab=sel.length?sel.map(i=>N.w[i][0]).join(''):'整句',on=x=>Q.slow&&Q.act===x;
-  return `<div class="qz-tr qz-tw"><span class="qz-tl">音高提示</span><div class="qz-chips">${N.w.map(([ch,ns],i)=>`<button data-q="tone" data-w="${i}" class="qz-nt${sel.includes(i)?' on':''}${bad[N.i0+i]?' bad':''}"><b>${esc(ch)}</b><small>${qzNs(ns).map(qzSol).join('→')}</small></button>`).join('')}<span class="qz-tact"><button data-q="tone" data-w="-1">▶ ${esc(lab)}</button>${sel.length?'<button data-q="tone" data-w="-2">全部</button>':''}<button data-q="tmix" class="${on('mix')?'on':''}">${on('mix')?'⏹ 停':'🎹＋原唱'}</button><button data-q="tbad" class="${Q.toneBad?'on':''}">${Q.toneBad?'點聽起來怪的字…':'標「怪」'}</button><button data-q="tclose" class="qz-sr">收起</button></span></div></div>`}
+  return `<div class="qz-tr qz-tw"><span class="qz-tl">音高提示</span><div class="qz-chips">${N.w.map(([ch,ns],i)=>`<button data-q="tone" data-w="${i}" class="qz-nt${sel.includes(i)?' on':''}${bad[N.i0+i]?' bad':''}"><b>${esc(ch)}</b><small>${qzNs(ns).map(qzSol).join('→')}</small></button>`).join('')}<span class="qz-tact"><button data-q="tone" data-w="-1">▶ ${esc(lab)}</button>${sel.length?'<button data-q="tone" data-w="-2">全部</button>':''}<button data-q="tmix" class="${on('mix')?'on':''}">${on('mix')?'⏹ 停':'🎹＋原唱'}</button><button data-q="tbad" class="${Q.toneBad?'on':''}">${Q.toneBad?'點聽起來怪的字…':'標「怪」'}</button><button data-q="jp">📄 看簡譜</button><button data-q="tclose" class="qz-sr">收起</button></span></div></div>`}
+// ---------- 📄 看簡譜：她自己的簡譜照片（第一次從相簿選），只存在這台 iPad（不放公開網站）----------
+function qzJpPick(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.display='none';document.body.appendChild(i);i.onchange=async()=>{const f=i.files&&i.files[0];i.remove();if(!f)return;try{await putFile(key+'|jianpu',f)}catch(e){qzHint('存不下這張照片');return}qzJpShow(f)};i.click()}
+async function qzJp(){const f=await getFile(key+'|jianpu');if(f)qzJpShow(f);else{qzHint('第一次：從相簿選這首歌的簡譜照片');qzJpPick()}}
+function qzJpShow(f){const u=URL.createObjectURL(f),o=document.createElement('div');o.className='qz-jp';let z=1;
+  o.innerHTML=`<div class="qz-jpbar"><b>${esc(SCENES[key]&&SCENES[key].title||'')} 簡譜</b><button data-z="-1">－</button><button data-z="1">＋</button><button data-jp="re">換一張</button><button data-jp="x">✕ 關閉</button></div><div class="qz-jpsc"><img src="${u}" alt="簡譜"></div>`;
+  const img=o.querySelector('img'),set=()=>{img.style.width=(z*100)+'%'};set();
+  o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.z){z=Math.max(1,Math.min(4,z+(+b.dataset.z)*.5));set()}else if(b.dataset.jp==='re'){URL.revokeObjectURL(u);o.remove();qzJpPick()}else if(b.dataset.jp==='x'){URL.revokeObjectURL(u);o.remove()}});
+  img.addEventListener('dblclick',()=>{z=z>1?1:2.5;set()});document.body.appendChild(o)}
 // ---------- 放慢（音高不變）：把那一小段先拉長（WSOLA），再自己播 ----------
 const qzSpeed=()=>{const v=Math.round(+(qzLS('scene-pquiz-speed')||1)*100)/100;return v>=.3&&v<=1?v:1};
 function qzStretch(x,sr,f){ // x 單聲道，f＝速度（0.5＝慢一倍）→ 長度變 1/f 倍
@@ -617,6 +625,7 @@ app.addEventListener('click',e=>{
   else if(a==='mind')qzMind(q);
   else if(a==='clean'){const k=qzTakeOf(q);if(!k||Q.cleaning)return;Q.cleaning=1;sStop();qzRender();setTimeout(async()=>{let ok=false;try{ok=await qzClean(k)}catch(e){console.log(e)}Q.cleaning=0;if(ok&&!qzUseCl())await qzClSwap(true);qzRender();qzHint(ok?'好了：現在「只聽我」放的是去伴奏版，按「原始錄音」可以切回來比':'這次去不掉，告訴我')},50)}
   else if(a==='clsw'){qzClSwap(t.dataset.v==='1')}
+  else if(a==='jp'){qzJp()}
   else if(a==='cmpinst'){try{localStorage.setItem('scene-pquiz-cmpinst',qzCmpInst()?'0':'1')}catch(e){}const fn=Q.lastRun;sStop();Q.act='';Q.seq=null;qzRender();if(fn){fn();Q.lastRun=fn}}
   else if(a==='alt'){qzAlt(q);if(Q.act)Q.lastRun=()=>qzAlt(q)}/* 輪流比一直循環，按「⏹ 停」才停 */
   else if(a==='cmp'){const c=t.dataset.c,run=()=>{const [x,y]=qzCut(q)||(q.cat==='pitch'?qzRecRange(q):qzRange(q)),k=qzCut(q)?.05:.5;qzPlay(c,qzCI(c==='both'?[qzRef(),'me']:c==='ref'?[qzRef()]:['me']),x-k,y+(qzCut(q)?.05:.3))};run();if(qzCut(q)&&Q.act)Q.lastRun=run}
@@ -756,6 +765,7 @@ app.addEventListener('input',e=>{const t=e.target;if(!Q||t.dataset.q!=='note'||!
 .qz-wk{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:2px 0 8px}.qz-wk .sep{width:1px;height:20px;background:var(--line);margin:0 4px}#studio .qz-wk button.wr.on{background:rgba(232,128,111,.22);border-color:#e8806f;color:#ffb3ab}.qz-parts .qz-n{margin:-2px 0 6px;font-size:12px;color:var(--muted)}#studio .qz-wk button{padding:5px 12px;font-size:13px;border-radius:999px}#studio .qz-wk button.on{background:rgba(242,194,123,.2);border-color:#f2c27b;color:#f2c27b}.qz-wk small{margin-left:5px;color:var(--muted);font-size:11px}
 .qz-lyr span i.kzi{top:auto;bottom:-9px;right:auto;left:-6px;font-size:11px;text-shadow:none}.qz-lyr span.kz{box-shadow:inset 0 -3px 0 rgba(240,140,190,.75)}
 .qz-cl{gap:8px}.qz-cl>span{color:var(--muted);font-size:13px}#s-quiz .qz-clre{font-size:12px;padding:4px 10px}
+.qz-jp{position:fixed;inset:0;z-index:200;background:rgba(10,8,6,.96);display:flex;flex-direction:column}.qz-jpbar{display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;color:#f2c27b}.qz-jpbar b{flex:1;font-size:16px}.qz-jpbar button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:999px;padding:7px 14px;font-size:15px}.qz-jpsc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#fff}.qz-jpsc img{display:block;max-width:none}#s-quiz .qz-jpb{margin-left:auto}
 .qz-vols{align-items:flex-start}.qz-vg{display:flex;flex-wrap:wrap;gap:4px 14px;flex:1}.qz-vl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}.qz-vl span{min-width:4.6em}.qz-vl input{width:110px;accent-color:#f2c27b}.qz-vl i{font-style:normal;font-size:12px;min-width:36px;color:var(--text,#eee)}#s-quiz .qz-ci{flex:none;font-size:12px;padding:4px 10px}#s-quiz .qz-ci.on{background:#f2c27b;color:#2a1c08;border-color:#f2c27b}
 .qz-rv{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);margin-left:auto;padding-left:6px;white-space:nowrap;flex:none}.qz-rv input{width:72px;accent-color:#f2c27b}
 #qz-ex{position:fixed;inset:0;z-index:400;background:rgba(10,8,6,.72);display:flex;align-items:center;justify-content:center}
