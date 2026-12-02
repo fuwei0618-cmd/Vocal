@@ -270,7 +270,7 @@ async function qzClean(k){const kb=await takeBuf(k);if(!kb||!kb.buf)return false
   const Hk=new Float32Array(K),tmp=[];for(let k2=0;k2<K;k2++){tmp.length=0;let mx=0;for(let f=0;f<F;f++)mx=Math.max(mx,mag(RR,RI,f,k2));for(let f=0;f<F;f++){const r=mag(RR,RI,f,k2);if(r>mx*.05)tmp.push(mag(XR,XI,f,k2)/r)}tmp.sort((a,b)=>a-b);Hk[k2]=tmp.length>4?tmp[Math.floor(tmp.length*.2)]:0}
   const Hs=new Float32Array(K);for(let k2=0;k2<K;k2++){let s=0,n=0;for(let j=-3;j<=3;j++){const q2=k2+j;if(q2>=0&&q2<K){s+=Hk[q2];n++}}Hs[k2]=s/n}
   const out=new Float32Array(x.length),norm=new Float32Array(x.length),rs=new Float32Array(K),gp=new Float32Array(K).fill(1);
-  for(let f=0;f<F;f++){const re=XR[f],im=XI[f];for(let k2=0;k2<K;k2++){const r=mag(RR,RI,f,k2);rs[k2]=Math.max(r,rs[k2]*.75);/* 殘響拖尾 */const xm=Math.hypot(re[k2],im[k2])+1e-9,est=1.6*Hs[k2]*rs[k2];let g=Math.max(.06,1-est/xm);g=.7*g+.3*gp[k2];gp[k2]=g;re[k2]*=g;im[k2]*=g;if(k2>0&&k2<N/2){re[N-k2]=re[k2];im[N-k2]=-im[k2]}}
+  for(let f=0;f<F;f++){const re=XR[f],im=XI[f];for(let k2=0;k2<K;k2++){const r=mag(RR,RI,f,k2);rs[k2]=Math.max(r,rs[k2]*.75);/* 殘響拖尾 */const xm=Math.hypot(re[k2],im[k2])+1e-9,hf=k2*sr/N>4000,est=(hf?2.6:1.6)*Hs[k2]*rs[k2];let g=Math.max(hf?.03:.06,1-est/xm);/* 4kHz 以上（鈸、沙沙的ㄘ聲）壓更多 */g=.7*g+.3*gp[k2];gp[k2]=g;re[k2]*=g;im[k2]*=g;if(k2>0&&k2<N/2){re[N-k2]=re[k2];im[N-k2]=-im[k2]}}
     qzFFT(re,im,true);const s0=f*H-N/2;for(let i=0;i<N;i++){const j=s0+i;if(j>=0&&j<x.length){out[j]+=re[i]*win[i];norm[j]+=win[i]*win[i]}}}
   for(let i=0;i<x.length;i++)out[i]=norm[i]>1e-6?out[i]/norm[i]:0;
   const b=S.ctx.createBuffer(1,out.length,sr);b.copyToChannel(out,0);k.cblob=toWav(b);k.clag=best;
