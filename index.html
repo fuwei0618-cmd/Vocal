@@ -4,7 +4,7 @@
 .vbel-s{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.vbel-s::-webkit-scrollbar{display:none}
 .vbel-c{min-width:0;box-sizing:border-box;padding:10px 12px 11px;border-radius:6px;background:#E7E6E1;color:#3A3A37;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05);display:flex;flex-direction:column;justify-content:flex-start;
   background-image:radial-gradient(circle at 10% 12%,rgba(0,0,0,.035) 0 2px,transparent 3px),radial-gradient(circle at 90% 88%,rgba(0,0,0,.035) 0 2px,transparent 3px)}
-.vbel-n{display:flex;justify-content:space-between;align-items:center;gap:6px}.vbel-f{font-style:normal;font-size:13px;letter-spacing:0;color:#5A5953;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vbel-c.end .vbel-f{color:#F2C27B}
+.vbel-n{display:flex;justify-content:space-between;align-items:center;gap:6px}.vbel-f{font-style:normal;font-size:13px;letter-spacing:0;color:#5A5953;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vbel-c.end .vbel-f{color:#7A5A2E;background:#EDEBE5;border-radius:999px;padding:1px 8px}.vcup{width:1.25em;height:1.15em;vertical-align:-.22em}
 .vbel-n{font-size:10.5px;letter-spacing:.2em;color:#8B8A84}
 .vbel-c p{margin:4px 0 0;font-family:var(--display);font-size:14.5px;line-height:1.55;font-weight:400}
 .vbel-c p b{font-weight:700;color:#1E1E1C;background:linear-gradient(transparent 62%,rgba(242,194,123,.55) 62%)}
@@ -646,8 +646,9 @@ const vSec=(k,title,pv,body)=>`<details class="vs" data-vk="${k}"${vOpen.has(k)?
 const vCut=(t,n=22)=>t?esc(t.length>n?t.slice(0,n)+'…':t):'<i>還沒寫</i>';
 const V_ROOT='音樂是我和世界之間最短的路：不用翻譯，感受直接變成聲音。';
 const V_ROOT_TBL=[['直接','從感受到被聽見，要轉幾道','3 道','3 道','1 道'],['不用想','要先想好怎麼說嗎','要','要','不用，歌詞旋律都準備好了'],['不用應對','要一邊應對別人嗎','不用','要','不用'],['無國界','聽不懂語言也會被打動嗎','✗','✗','✓'],['跨距離','不用面對面也傳得到嗎','✓ 但沒聲音','要看影片','✓ 街頭、公園、舞台'],['情緒寬','能裝多深多亂的情緒','偏理性','偏理性','可以哭也可以狂歡'],['身體','身體有沒有參與','✗','少','✓ 從核心到全身'],['心流','會進入心流嗎','有時','很少','最容易']];
-const V_BELIEF=[['公理一','👤+👤→👥','人不能獨自活下去，人需要「<b>我們</b>」。'], ['公理二','🎵：👤➜👥','<b>唱歌</b>是人類最早把「我」變成「我們」的方式。<small>搖籃曲、一起工作和祭祀的歌、送別的哀歌，都在做這件事。</small>'], ['公理三','🎵=身體→任何人','唱歌只需要身體，所以<b>任何人</b>都能參與。'], ['推論一','價值=👥≠唱得好','唱歌的價值不在「唱得好」，在「<b>讓人變成我們</b>」。<small>這個價值，年紀、技術、資本都取代不了，因為它本來就不是比賽。</small>'], ['公理四','👥→🏺','「我們」要發生，需要一個穩定、安心、接得住的地方，也就是<b>容器</b>。'], ['推論二','🏺 穩≠💡 亮','我的角色不是發光體，是容器。<br>發光體要比亮，<b>容器只要穩</b>。'], ['推論三','⏳×🧭→年紀=資產','<b>穩是時間和經歷換來的，<br>所以年紀是容器的資產，不是負債。</b>'], ['結論','🏺+🎵→👥 =∞','我唱歌，是為了讓「我們」發生。<br>我當容器，讓人安心地走進來。<br><b>只要人還需要彼此，這件事就永遠有價值。</b><small>這保證的是「有價值」，不是「賺多少錢」。錢交給鐵律。</small>']];
-function vBelief(){return `<div class="vbel"><div class="vbel-h"><span class="vl">我的信念・為什麼唱</span></div><div class="vbel-s">${V_BELIEF.map(([t,fx,x],i)=>`<div class="vbel-c${i===V_BELIEF.length-1?' end':''}"><span class="vbel-n"><span>${String(i+1).padStart(2,'0')}・${t}</span><i class="vbel-f">${fx}</i></span><p>${x}</p></div>`).join('')}</div></div>`}
+const V_BELIEF=[['公理一','👤+👤→👥','人不能獨自活下去，人需要「<b>我們</b>」。'], ['公理二','🎵：👤➜👥','<b>唱歌</b>是人類最早把「我」變成「我們」的方式。<small>搖籃曲、一起工作和祭祀的歌、送別的哀歌，都在做這件事。</small>'], ['公理三','🎵=身體→任何人','唱歌只需要身體，所以<b>任何人</b>都能參與。'], ['推論一','價值=👥≠唱得好','唱歌的價值不在「唱得好」，在「<b>讓人變成我們</b>」。<small>這個價值，年紀、技術、資本都取代不了，因為它本來就不是比賽。</small>'], ['公理四','👥→🏺','「我們」要發生，需要一個穩定、安心、接得住的地方，也就是<b>容器</b>。'], ['推論二','🏺 穩≠💡 亮','我的角色不是發光體，是容器。<br>發光體要比亮，<b>容器只要穩</b>。'], ['推論三','⏳×⛈️→年紀=資產','<b>穩是時間和經歷換來的，<br>所以年紀是容器的資產，不是負債。</b>'], ['結論','🏺+🎵→👥 =∞','我唱歌，是為了讓「我們」發生。<br>我當容器，讓人安心地走進來。<br><b>只要人還需要彼此，這件事就永遠有價值。</b><small>這保證的是「有價值」，不是「賺多少錢」。錢交給鐵律。</small>']];
+const V_CUP='<svg class="vcup" viewBox="0 0 24 22" aria-label="容器"><path d="M3.5 4.5h17c.2 6.5-1.2 11.6-3.6 13.6-1.3 1.1-3.1 1.4-4.9 1.4s-3.6-.3-4.9-1.4C4.7 16.1 3.3 11 3.5 4.5z" fill="#D6CFC2" stroke="#9E978A" stroke-width=".9"/><ellipse cx="12" cy="4.6" rx="8.5" ry="2.1" fill="#EDE8DF" stroke="#A9733F" stroke-width="1.1"/><path d="M6 10.5c3.5 1 8.5 1 12 0M6.6 14c3.2.8 7.6.8 10.8 0" stroke="#BDB4A5" stroke-width=".7" fill="none"/><ellipse cx="12" cy="19.6" rx="4.2" ry=".9" fill="#B9A58C"/></svg>';
+function vBelief(){return `<div class="vbel"><div class="vbel-h"><span class="vl">我的信念・為什麼唱</span></div><div class="vbel-s">${V_BELIEF.map(([t,fx,x],i)=>`<div class="vbel-c${i===V_BELIEF.length-1?' end':''}"><span class="vbel-n"><span>${String(i+1).padStart(2,'0')}・${t}</span><i class="vbel-f">${fx.replace(/🏺/g,V_CUP)}</i></span><p>${x}</p></div>`).join('')}</div></div>`}
 function vVision(){
   {const cur=S.meta.vision;if(!(cur&&cur.rootP1)){const v=visionData();if(!v.why.includes(V_ROOT))v.why=V_ROOT+(v.why.trim()?'\n\n'+v.why:'');v.rootP1=1;saveVision(v,true);}}   // 10/18：使命換成根本原因那一句，原本的話留在下面
   {const cur=S.meta.vision;if(cur&&cur.reframes&&!cur.rfPitch){const v=visionData();const q='我的音準不好，連 AI 都救不了';if(!v.reframes.some(r=>r.q===q))v.reframes.splice(Math.min(4,v.reframes.length),0,{q,a:''});v.rfPitch=1;saveVision(v,true);}}   // 10/22：加音準
@@ -710,7 +711,7 @@ function licenseWarnings(){
 }
 // 繼續測驗：讀情境頁題組存的最後一份卷（同一個網站，localStorage 共用）
 // 主畫面自己也會更新：伺服器上的主畫面比較新，就重新載入（iPad 會把舊的主畫面存著）
-const HOMEV=10;
+const HOMEV=11;
 fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const HOMEV=(\d+);/);if(m&&+m[1]>HOMEV)location.replace(location.pathname+'?h='+m[1]+location.hash)}).catch(()=>{});
 // 版本號：跟情境頁（題組、錄音室）同一個號碼，打開 App 就看得到
 fetch('scene/index.html?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER=(\d+);/),e=document.getElementById('appver');if(m&&e)e.textContent='v'+m[1]}).catch(()=>{});
