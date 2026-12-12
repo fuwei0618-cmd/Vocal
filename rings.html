@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#EDEFEA">
+<title>Vocal 年輪</title>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=1"><link rel="icon" href="icons/icon-192.png">
+<style>
+/* 12/12：Vocal 年輪，格式照維納斯年輪（Entry venus/rings.html）；每列多 level（五級），每格多 star（★ 上總年輪）。種子對過 Google 日曆（1Vocal、SV、Podcast、Cathay 有打勾的） */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#F3EADF;color:#3A2A24;font-family:"PingFang TC","Noto Sans TC",system-ui,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+.pg{padding:calc(env(safe-area-inset-top) + 10px) 12px 14px;max-width:1500px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.back{border:1px solid #E6D6C4;background:#FFFBF6;color:#3A2A24;border-radius:999px;padding:5px 12px;font-size:13px;text-decoration:none}
+.in-frame .back{display:none}
+.top h1{margin:0;font:700 22px "Songti TC","Noto Serif TC",serif;letter-spacing:.06em}
+.leg{display:flex;gap:5px}.leg span{font-size:11.5px;border-radius:999px;padding:2px 10px}
+.hint{font-size:11.5px;color:#9A8670}
+.sp{flex:1}
+.lk{font-size:12.5px;color:#8E2B2B;font-weight:600;text-decoration:none;border:1px solid #EBD3C0;background:#FFF4E8;border-radius:999px;padding:4px 11px}
+.wrap{overflow-x:auto;background:#FFFBF6;border-radius:14px;padding:6px;box-shadow:0 3px 12px rgba(60,40,20,.06)}
+.grid{display:grid;grid-template-columns:minmax(104px,.9fr) repeat(var(--n),minmax(84px,1fr));gap:3px 4px;min-width:calc(110px + var(--n)*88px)}
+.h{border:0;background:none;padding:3px 2px;text-align:center;font-size:12px;color:#8A6E4B;border-radius:8px}
+.h b{color:#3A2A24}.h.now{background:#3A2A24;color:#E8CFA0}.h.now b{color:#FFFBF6}
+.g{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#8A6E4B;padding:5px 4px 1px;border-top:1px solid #EFE3D3}
+.g button{border:1px dashed #D8C3AC;background:none;border-radius:50%;width:18px;height:18px;font-size:11px;line-height:1;padding:0;color:#A0907F}
+.n{border:0;background:#FFFBF6;text-align:left;font-size:13px;font-weight:600;padding:2px 5px;position:sticky;left:0;z-index:1;display:flex;align-items:center}
+.c{position:relative;border:0;border-radius:7px;min-height:30px;padding:2px 4px;font-size:12px;font-weight:600;line-height:1.25;text-align:center}
+.c.now{outline:2px solid #3A2A24;outline-offset:-2px}
+.c em{position:absolute;top:1px;left:4px;font-style:normal;font-size:10px;color:#B8862B}
+.n small{font-size:10px;font-weight:500;color:#A0907F;margin-left:5px;white-space:nowrap}
+.lvp{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.lvp button{border:1px solid #E6D6C4;background:#fff;border-radius:9px;padding:6px 0;font-size:12.5px}.lvp button.sel{background:#3A2A24;color:#fff;border-color:#3A2A24}
+.stb{border:1px solid #E6D6C4;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;align-self:flex-start}.stb.on{background:#F5E3B5;border-color:#D9B45C;color:#7A5B14}
+.c i{position:absolute;top:3px;right:4px;width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.5}
+.s-done{background:#DDE8D6;color:#3E5432}.s-doing{background:#F2E8CC;color:#7A5B14}.s-stuck{background:#F3DCD7;color:#9A3A2E}.s-todo{background:#ECEBE6;color:#6B6D63;box-shadow:inset 0 0 0 1px #E0DBD2}.s-empty{background:transparent;border:1px dashed #E6DACB}
+.mood{background:#F4ECF6;color:#6A4A78;font-weight:500;font-size:11.5px}.mood:empty{background:transparent;border:1px dashed #E6DACB}
+.src{font-size:11px;color:#A0907F;margin-top:6px}
+#pp{position:fixed;inset:0;background:rgba(40,30,20,.38);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}#pp[hidden]{display:none}
+.ppb{background:#FFFBF6;border-radius:16px;width:100%;max-width:440px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.ppb b.t{font:700 18px "Songti TC",serif}
+.ppb label{font-size:12.5px;color:#8A6E4B;display:flex;flex-direction:column;gap:3px}
+.ppb input,.ppb textarea{font:inherit;font-size:15px;border:1px solid #E6D6C4;border-radius:9px;padding:7px 10px;background:#fff;color:#3A2A24}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pick .c{min-height:36px;font-size:13px}.pick .c.sel{outline:2.5px solid #3A2A24;outline-offset:-2.5px}
+.ppa{display:flex;gap:8px;justify-content:flex-end}.ppa button{border:1px solid #E6D6C4;background:#fff;border-radius:999px;padding:6px 16px}.ppa .ok{background:#3A2A24;color:#fff;border-color:#3A2A24}.ppa .del{margin-right:auto;color:#B5546F;border-color:#F0D4DC}
+</style></head><body>
+<div class="pg">
+  <div class="top">
+    <a class="back" href="./">←</a><h1>Vocal 年輪</h1>
+    <div class="leg"><span class="s-done">完成</span><span class="s-doing">進行中</span><span class="s-stuck">卡住</span><span class="s-todo">還沒開始</span></div>
+    <span class="hint">點格子改；有小點＝有細節；★＝上總年輪；點列名改五級</span><span class="sp"></span>
+    <a class="lk" href="https://fuwei0618-cmd.github.io/Entry/ladder/">我的五級 ›</a>
+  </div>
+  <div class="wrap"><div class="grid" id="grid"></div></div>
+  <div class="src">一開始的內容是照 Google 日曆（1Vocal、SV、Podcast、Cathay 有打勾的）排的，日期都寫在細節裡；之後改在這裡就好。</div>
+</div>
+<script>
+const K="origina.vocal.rings.v1",$=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ST={done:["完成","s-done"],doing:["進行中","s-doing"],stuck:["卡住","s-stuck"],todo:["還沒開始","s-todo"]};
+const SEED={"v": 1, "cols": [{"k": "c0102", "l": "1–2 月", "from": "2026-01-01", "to": "2026-02-28"}, {"k": "c03", "l": "3 月", "from": "2026-03-01", "to": "2026-03-31"}, {"k": "c0405", "l": "4–5 月", "from": "2026-04-01", "to": "2026-05-31"}, {"k": "c06", "l": "6 月", "from": "2026-06-01", "to": "2026-06-30"}, {"k": "c0708", "l": "7–8 月", "from": "2026-07-01", "to": "2026-08-31"}, {"k": "c09", "l": "9 月", "from": "2026-09-01", "to": "2026-09-30"}, {"k": "c10", "l": "10 月", "from": "2026-10-01", "to": "2026-10-31"}, {"k": "c11", "l": "11 月", "from": "2026-11-01", "to": "2026-11-30"}, {"k": "c12", "l": "12 月", "from": "2026-12-01", "to": "2026-12-31"}, {"k": "h1", "l": "2027 上半年", "from": "2027-01-01", "to": "2027-06-30"}, {"k": "h2", "l": "2027 下半年", "from": "2027-07-01", "to": "2027-12-31"}], "groups": [{"id": "g1", "icon": "🎓", "name": "上課", "rows": [{"id": "yang", "name": "楊老師", "level": 3}, {"id": "vles", "name": "V 課", "level": 3}, {"id": "pw", "name": "錢櫃 PW", "level": 3}, {"id": "self", "name": "自學", "level": 3}]}, {"id": "g2", "icon": "🎤", "name": "街演", "rows": [{"id": "tpe", "name": "台北", "level": 3}, {"id": "tyn", "name": "桃園", "level": 3}]}, {"id": "g3", "icon": "🏆", "name": "舞台・曝光", "rows": [{"id": "comp", "name": "比賽", "level": 3}, {"id": "hsz", "name": "好嗓子", "level": 3}, {"id": "pod", "name": "Podcast", "level": 3}, {"id": "chor", "name": "合唱", "level": 3}]}, {"id": "g4", "icon": "🛠", "name": "工具", "rows": [{"id": "busk", "name": "街演 app", "level": 3}, {"id": "prac", "name": "練歌頁", "level": 3}, {"id": "capp", "name": "合唱 app", "level": 3}]}], "cells": {"yang|c0102": {"s": "done", "t": "楊1、楊2", "d": "1/14 楊10、1/21 楊1-Tina、2/4 楊2-力蓉；1 月楊 MV、摸彩"}, "yang|c03": {"s": "done", "t": "楊3", "d": "3/11"}, "yang|c0405": {"s": "done", "t": "楊4", "d": "4/15，楊老師最後一堂"}, "vles|c10": {"s": "done", "t": "每週開始", "d": "10/1 起每週 V 課：抓重音、滑音、腹部用力；10/8 彈唇、放鬆、ㄘ"}, "vles|c11": {"s": "done", "t": "ㄘ聲・腰帶", "d": "11/15 彈唇、ㄘ聲、腰帶收緊、音高先哼、重音、音準"}, "vles|c12": {"s": "doing", "t": "每週", "d": "12/3"}, "vles|h1": {"s": "todo", "t": "回到每週", "d": ""}, "pw|c0405": {"s": "done", "t": "辦會員", "d": "4/30 SV東2 後錢櫃 6 人；5/6 會員日；5/18 PW；5/31 錢櫃 VIP、確認 PW 人數"}, "pw|c06": {"s": "done", "t": "練歌本", "d": "6/15 PW"}, "pw|c0708": {"s": "done", "t": "我的歌本", "d": "7/6、7/20、8/3 PW，帶我的歌本"}, "pw|c11": {"s": "done", "t": "忠孝南京", "d": "11/7 忠孝南京錢櫃"}, "self|c0102": {"s": "done", "t": "練歌 SOP", "d": "2/1 Live 練歌 SOP：關監聽；跟唱→清唱→伴唱→Cubase"}, "self|c03": {"s": "done", "t": "試 SUNO", "d": "3/29 試完 SUNO：比起創作，先把基本功做好，透過 Cover 和街演建立專業形象；達爾文重新 Cover"}, "self|c11": {"s": "done", "t": "發聲練習", "d": "發聲練習頁、ㄘ聲氣息練習"}, "tpe|c0102": {"s": "done", "t": "龍門・信義", "d": "1/2、1/9、1/17 龍門；1/11 大安；1/12 西門 D 輪演；1/19、1/24 信義K。復盤：接收器沒電、兩隻麥音場不一樣、網路斷、天冷流眼淚"}, "tpe|c03": {"s": "done", "t": "信義K", "d": "3/31 信義K"}, "tpe|c0405": {"s": "done", "t": "SV東2", "d": "4/30 SV東2：AG06 接線成功、抽籤日曆、QR 打賞箱；5/27 SV東2：紀錄設備組裝和拆解"}, "tpe|c06": {"s": "done", "t": "SV東2", "d": "6/22 SV東2-羊：新 iPad 夾、麥夾、椅子、新麥克風盒"}, "tpe|c0708": {"s": "done", "t": "抽籤", "d": "7/21、8/21 SV 抽籤；商演歌單"}, "tpe|c11": {"s": "done", "t": "台北松江", "d": "11/7 台北松江"}, "tyn|c10": {"s": "done", "t": "拿到證照", "d": "10/5 桃市 SV 證件；10/8 中壢 SV；10/22 場地申請；10/29 馨云文昌 SV", "star": true}, "tyn|c11": {"s": "done", "t": "桃園 SV", "d": "11/16 風太大設備危險、音量調整"}, "tyn|c12": {"s": "doing", "t": "12/1、12/13", "d": ""}, "tyn|h1": {"s": "todo", "t": "回到街頭", "d": ""}, "comp|c0102": {"s": "done", "t": "苗北之星", "d": "1/7 改比賽歌；1/25 苗北之星初賽", "star": true}, "comp|c0405": {"s": "done", "t": "歌神盃", "d": "4/26 歌神盃", "star": true}, "hsz|c0102": {"s": "done", "t": "尾牙", "d": "2/3 好嗓子尾牙、2/11 小尾牙"}, "pod|c0102": {"s": "done", "t": "剪輯上架", "d": "1/4 上架、1/12 剪 Podcast、2/28 檔案上傳"}, "pod|c03": {"s": "done", "t": "三集", "d": "3/9 曼姐、3/16 立恩、3/23 衿秘書"}, "pod|c0405": {"s": "done", "t": "六集", "d": "4/16 樂芙、4/20 姵、4/27 侑真、5/18 樂芙（木心）、5/22 立恩、5/28 Jeff", "star": true}, "pod|c06": {"s": "done", "t": "玉婷", "d": "6/5 玉婷、6/24"}, "pod|c0708": {"s": "stuck", "t": "IG 重排", "d": "8/28 podcast IG 重新安排"}, "chor|c10": {"s": "done", "t": "每週", "d": "每週六 Chrous"}, "chor|c11": {"s": "done", "t": "Vocal 化", "d": "11/8 Chrous：Vocal 化"}, "chor|c12": {"s": "doing", "t": "每週", "d": ""}, "busk|c10": {"s": "done", "t": "上線", "d": "GitHub 版＋OneDrive 同步", "star": true}, "busk|c11": {"s": "done", "t": "打包・接線", "d": "設備打包、接線圖、現場清單"}, "busk|c12": {"s": "done", "t": "照片・下一場", "d": "紀錄放照片影片、下一場從紀錄抓、金額藏起來"}, "prac|c10": {"s": "done", "t": "情境圖", "d": "甲乙丙丁、後來、大大的擁抱、盛夏的果實、達爾文"}, "prac|c11": {"s": "done", "t": "音準題組", "d": "親子三首、學歌地圖、練歌一條路、音準題組", "star": true}, "prac|c12": {"s": "done", "t": "去伴奏", "d": "去伴奏、看簡譜、咬字記號、一段字變大"}, "prac|h1": {"s": "todo", "t": "帶上街", "d": "題組練好的歌帶上街演驗收"}, "capp|c10": {"s": "done", "t": "上線", "d": ""}, "capp|c11": {"s": "done", "t": "掃譜・練唱", "d": "掃譜、歌詞練唱"}}, "mood": {"c0102": {"t": "一個人的 KTV", "d": "1/9 復盤：一個人的 KTV；穩定：設備－個人－團體；一秒入戲"}, "c03": {"t": "先打基本功", "d": "試完 SUNO：比起創作，現階段更重要的是把基本功做好"}, "c11": {"t": "像在 KTV 唱", "d": "唱歌心態：像在 KTV 一樣放開"}, "c12": {"t": "我是容器", "d": "信念卡：人需要我們，唱歌把我變我們；我當容器，只要穩；年紀是資產"}}};
+const LV=["","身體","錢","共鳴","享受人生","歸屬"];
+let D;try{D=JSON.parse(localStorage.getItem(K)||"null");}catch(e){}
+if(!D||!D.cols)D=JSON.parse(JSON.stringify(SEED));
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D));}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+function draw(){const t=today(),now=(D.cols.find(c=>c.from<=t&&t<=c.to)||{}).k,cols=D.cols;
+  const cell=(rid,c)=>{const x=D.cells[rid+"|"+c.k];const cls=x?(ST[x.s]||ST.todo)[1]:"s-empty";return `<button class="c ${cls}${c.k===now?" now":""}" data-c="${rid}|${c.k}">${x&&x.star?"<em>★</em>":""}${x?esc(x.t||ST[x.s][0]):""}${x&&x.d?"<i></i>":""}</button>`;};
+  $("grid").style.setProperty("--n",cols.length);
+  $("grid").innerHTML=`<div class="n"></div>`+cols.map(c=>`<div class="h${c.k===now?" now":""}"><b>${esc(c.l)}</b>${c.k===now?" 現在":""}</div>`).join("")+
+   D.groups.map(g=>`<div class="g">${esc(g.icon)} ${esc(g.name)}<button data-add="${g.id}" aria-label="加一列">＋</button></div>`+g.rows.map(r=>`<button class="n" data-r="${g.id}|${r.id}">${esc(r.name)}<small>${r.level||3}・${LV[r.level||3]}</small></button>`+cols.map(c=>cell(r.id,c)).join("")).join("")).join("")+
+   `<div class="g">💬 我</div><div class="n" style="color:#8A6E4B;font-weight:500;font-size:12px">這個時候的我</div>`+cols.map(c=>{const m=(D.mood||{})[c.k];return `<button class="c mood${c.k===now?" now":""}" data-m="${c.k}">${m?"💬 "+esc(m.t):""}</button>`;}).join("");
+  document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>edit(b.dataset.c,false));
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>edit(b.dataset.m,true));
+  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>row(...b.dataset.r.split("|")));
+  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>row(b.dataset.add,null));}
+function edit(key,isMood){const x=isMood?((D.mood||{})[key]||{}):(D.cells[key]||{});const [rid,ck]=isMood?["",key]:key.split("|");
+  const r=D.groups.flatMap(g=>g.rows).find(r=>r.id===rid),c=D.cols.find(c=>c.k===ck);let st=x.s||"doing",star=!!x.star;
+  const o=pop(`${isMood?"💬 這個時候的我":esc(r?r.name:"")}・${esc(c?c.l:"")}`,
+   `${isMood?"":`<div class="pick">${Object.entries(ST).map(([k,[l,cl]])=>`<button class="c ${cl}${st===k?" sel":""}" data-s="${k}">${l}</button>`).join("")}</div>`}
+    ${isMood?"":`<button class="stb${star?" on":""}" id="es">★ 上總年輪</button>`}
+    <label>${isMood?"一句話（格子裡顯示）":"格子裡的字（兩三個字）"}<input id="et" maxlength="12" value="${esc(x.t||"")}"></label>
+    <label>${isMood?"那時候的心情":"細節：日期、做了什麼、卡在哪"}<textarea id="ed" rows="4">${esc(x.d||"")}</textarea></label>
+    ${(isMood?(D.mood||{})[key]:D.cells[key])?`<div class="ppa" style="justify-content:flex-start"><button class="del" id="ex">清空這格</button></div>`:""}`,
+   o=>{const t=o.querySelector("#et").value.trim(),d=o.querySelector("#ed").value.trim();
+     if(isMood){D.mood=D.mood||{};if(t||d)D.mood[key]={t:t||d.slice(0,8),d};else delete D.mood[key];}else{D.cells[key]={s:st,t,d};if(star)D.cells[key].star=true;}save();draw();});
+  o.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{st=b.dataset.s;o.querySelectorAll("[data-s]").forEach(y=>y.classList.toggle("sel",y===b));});
+  const es=o.querySelector("#es");if(es)es.onclick=()=>{star=!star;es.classList.toggle("on",star);};
+  const ex=o.querySelector("#ex");if(ex)ex.onclick=()=>{if(isMood)delete D.mood[key];else delete D.cells[key];save();o.hidden=true;draw();};}
+function row(gid,rid){const g=D.groups.find(x=>x.id===gid);if(!g)return;const r=rid?g.rows.find(x=>x.id===rid):null;
+  let lv=r&&r.level||3;
+  const o=pop(r?"這一列":`在「${esc(g.name)}」加一列`,`<label>名稱<input id="rn" value="${esc(r?r.name:"")}"></label><label>屬於五級的第幾級</label><div class="lvp">${LV.slice(1).map((n,i)=>`<button data-lv="${i+1}" class="${lv===i+1?"sel":""}">${i+1} ${n}</button>`).join("")}</div>${r?`<div class="ppa" style="justify-content:flex-start"><button class="del" id="rx">刪掉這一列</button></div>`:""}`,
+   o=>{const n=o.querySelector("#rn").value.trim();if(!n)return;if(r){r.name=n;r.level=lv;}else g.rows.push({id:"r"+Date.now().toString(36),name:n,level:lv});save();draw();});
+  o.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{lv=+b.dataset.lv;o.querySelectorAll("[data-lv]").forEach(y=>y.classList.toggle("sel",y===b));});
+  const rx=o.querySelector("#rx");if(rx)rx.onclick=()=>{if(!rx.dataset.arm){rx.dataset.arm=1;rx.textContent="再按一次刪掉（格子也會刪）";return;}g.rows=g.rows.filter(x=>x!==r);Object.keys(D.cells).forEach(k=>{if(k.startsWith(r.id+"|"))delete D.cells[k];});save();o.hidden=true;draw();};}
+function pop(t,body,ok){let o=$("pp");if(!o){o=document.createElement("div");o.id="pp";document.body.appendChild(o);}
+  o.innerHTML=`<div class="ppb"><b class="t">${t}</b>${body}<div class="ppa"><button data-x>取消</button><button class="ok" data-ok>好</button></div></div>`;o.hidden=false;
+  o.onclick=e=>{if(e.target===o||e.target.closest("[data-x]")){o.hidden=true;return;}if(e.target.closest("[data-ok]")){ok(o);o.hidden=true;}};
+  const f=o.querySelector("#et,#rn");f&&setTimeout(()=>f.focus(),30);return o;}
+if(window.top!==window.self)document.documentElement.classList.add("in-frame");
+draw();
+</script>
+<script src="https://fuwei0618-cmd.github.io/Entry/sync/origina-sync.js" data-app="vocal" data-keys="busk-app-v1,busk-app-v1-wimg,busk-app-v1-wire,origina.vocal.rings.v1" data-pos="br" data-offset="18"></script>
+<script>const PAGE_V="202612122230";(async()=>{try{const r=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"});const t=await r.text();const m=/PAGE_V="(\d+)"/.exec(t);if(m&&m[1]!==PAGE_V&&!sessionStorage.getItem("pv-"+m[1])){sessionStorage.setItem("pv-"+m[1],"1");location.reload();}}catch(e){}})();</script>
+</body></html>
