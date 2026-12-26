@@ -5,17 +5,18 @@ const css=`.vkeep{margin:4px 0 14px}.vkeep-c{border-radius:8px;background:#2B2D3
 .vkeep-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.vkeep-h b{font-family:var(--display);font-size:20px;letter-spacing:.12em}.vkeep-h span{font-size:11px;color:#A9A69E;letter-spacing:.1em}
 .vkeep-say{font-family:var(--display);font-size:16px;line-height:1.7;margin:8px 0 6px}
 .vkeep ul{margin:0;padding-left:1.1em;font-size:13.5px;line-height:1.7;color:#D9D6CE}.vkeep li b{color:#FFF3DC;font-weight:600}
+.vkeep-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}.vkeep-g div{border:1px solid rgba(255,255,255,.18);border-radius:999px;text-align:center;padding:5px 4px;font-family:var(--display);font-size:15px;color:#FFF3DC}.vkeep-g small{font-size:11px;color:#A9A69E;margin:0 3px}
 .vkeep-q{margin-top:8px;font-size:12px;color:#B8B4AA}.vkeep details{margin-top:8px}.vkeep summary{cursor:pointer;font-size:12.5px;color:#C9B48A}
 .vkeep pre{white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.75;color:#CFCBC2;margin:8px 0 0;max-height:60vh;overflow:auto}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const e=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-window.vKeep=function(){return `<div class="vkeep"><div class="vbel-h"><span class="vl">收著的・還沒轉化</span><span class="muted" style="font-size:11px">先留精神，之後再決定放哪</span></div>
-<div class="vkeep-c"><div class="vkeep-h"><b>🐎 定</b><span>靜臥星間的白馬</span></div>
-<p class="vkeep-say">我不需要做什麼、成為什麼、證明什麼。<br>我「在」，就夠了。</p>
-<ul><li><b>定，不是慢</b>：不急、不趕、不怕落後，也不用別人確認。</li>
-<li><b>安靜是滿的</b>：不是沒話說，是不需要倒出來。</li>
-<li><b>我在的地方，別人就安心</b>：陪伴不靠說很多話，坐在旁邊就是安慰。</li>
-<li><b>想安靜、想一個人</b>：不是變懶，是回到本來的樣子。</li></ul>
-<p class="vkeep-q">書架上：楊定一《定》。這幾年一直在找的，就是這個字。</p>
+window.vKeep=function(){return `<div class="vkeep"><div class="vbel-h"><span class="vl">根・人生使命（唱歌是現在的形式）</span><span class="muted" style="font-size:11px">信念卡都從這裡長出來</span></div>
+<div class="vkeep-c"><div class="vkeep-h"><b>🌑 黑土</b><span>定 × 黑色生命力</span></div>
+<p class="vkeep-say">我是肥沃的黑土。<br>安靜，但是活的。</p>
+<div class="vkeep-g"><div><small>既</small>私人<small>也</small>大眾</div><div><small>既</small>主動<small>也</small>被動</div><div><small>既</small>動態<small>也</small>靜態</div></div>
+<ul><li><b>定是根</b>：往下扎、不動，不用證明，我「在」就夠了。</li>
+<li><b>黑色生命力是長出來的</b>：不熱鬧往外噴，是從裡面一直長。</li>
+<li><b>放到唱歌</b>：容器只要穩，黑土只要在；人就會安心地走進來，長出「我們」。</li></ul>
+<p class="vkeep-q">來源：靜臥星間的白馬（不動，但鬃毛像在呼吸）・書架上楊定一《定》</p>
 <details><summary>原文（選擇 D：靜臥星間的馬）</summary><pre>${e(RAW)}</pre></details></div></div>`;};
 })();
