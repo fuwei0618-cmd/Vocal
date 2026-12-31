@@ -193,6 +193,19 @@ h2{font-size:20px} h3{font-size:16px}
 .banner{border-radius:var(--r);padding:10px 14px;font-size:14px}
 .banner.warn{background:var(--warn-bg);color:var(--warn)}
 .banner.info{background:var(--accent-soft);color:var(--accent)}
+.sbg{display:grid;grid-template-columns:76px 1fr 1fr;gap:6px}
+.sbn{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--ink);text-align:left;padding:2px 4px;cursor:pointer}
+.sbn.col{text-align:center}.sbn.row{display:flex;flex-direction:column;justify-content:center;background:var(--sunk);border-radius:10px;padding:6px 8px}.sbn.row small{font-weight:400;color:var(--muted);font-size:11px;margin-top:2px}
+.sbz{min-height:64px;background:var(--surface);border:1.5px dashed var(--line);border-radius:12px;padding:6px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;transition:background .12s,border-color .12s}
+.sbz.hov{border-color:var(--accent);background:var(--accent-soft)}
+.sbk{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sbz.kz{border-style:solid;border-color:var(--kc);border-top-width:5px}.sbz.kz .sbn{width:100%;padding:0 2px 4px}
+.sbz.wz{min-height:90px}
+.sbt{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;padding:6px 10px;border-radius:999px;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.sbt small{font-size:11px;color:var(--muted)}.sbt i{display:inline-flex;gap:2px;margin-left:2px}.sbt i b{width:7px;height:7px;border-radius:50%}
+.sbt.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.sbt.on small{color:inherit}
+.sbt.dragging{opacity:.3}
+.sbghost{position:fixed;left:0;top:0;z-index:999;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.22);background:var(--surface)}
+@media (max-width:520px){.sbg{grid-template-columns:60px 1fr 1fr}.sbt{font-size:13px;padding:5px 8px}}
 .empty{padding:22px 16px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:var(--r)}
 /* Next show */
 .show{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:12px}
@@ -622,7 +635,7 @@ function render(){
   const focusQ=document.activeElement&&document.activeElement.id==='song-q';
   const html={today:vToday,log:vLog,songs:vSongs,gear:vGear,host:vHost,vision:vVision}[tab]();
   $('#main').innerHTML=html;
-  const fa=tab==='log'?(logSeg==='list'?'new-record':logSeg==='venues'?'new-venue':''):tab==='songs'?'new-song':tab==='gear'&&gearSeg==='stock'?'new-gear':tab==='host'?'new-card':'';
+  const fa=tab==='log'?(logSeg==='list'?'new-record':logSeg==='venues'?'new-venue':''):tab==='songs'&&songSeg!=='board'?'new-song':tab==='gear'&&gearSeg==='stock'?'new-gear':tab==='host'?'new-card':'';
   const fb=$('#fab');fb.hidden=!fa;fb.dataset.act=fa;
   if(tab==='songs'){applySongSearch(); if(focusQ){const i=$('#song-q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
   if(tab==='vision')fitBL(document);
@@ -738,7 +751,7 @@ function licenseWarnings(){
 }
 // 繼續測驗：讀情境頁題組存的最後一份卷（同一個網站，localStorage 共用）
 // 主畫面自己也會更新：伺服器上的主畫面比較新，就重新載入（iPad 會把舊的主畫面存著）
-const HOMEV=13;
+const HOMEV=14;
 fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const HOMEV=(\d+);/);if(m&&+m[1]>HOMEV)location.replace(location.pathname+'?h='+m[1]+location.hash)}).catch(()=>{});
 // 版本號：跟情境頁（題組、錄音室）同一個號碼，打開 App 就看得到
 fetch('scene/index.html?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const VER=(\d+);/),e=document.getElementById('appver');if(m&&e)e.textContent='v'+m[1]}).catch(()=>{});
@@ -1434,9 +1447,11 @@ function pgAll(){try{return JSON.parse(localStorage.getItem('scene-prog-v1'))||{
 function pgToggle(k,id){const a=pgAll(),m=a[k]||(a[k]={});if(m[id])delete m[id];else{const d=new Date();m[id]=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}try{localStorage.setItem('scene-prog-v1',JSON.stringify(a))}catch(e){}}
 addEventListener('pageshow',e=>{if(e.persisted)render()});
 function vSongs(){
+  const sseg=`<div class="seg" style="margin-bottom:10px">${[['list','歌單'],['board','排歌板']].map(([k,t])=>`<button data-songseg="${k}" aria-pressed="${songSeg===k}">${t}</button>`).join('')}</div>`;
+  if(songSeg==='board')return sseg+vBoard();
   const st=stats();
   const songs=sorted('songs').filter(s=>(songFilter==='全部'||(s.groups||[]).includes(songFilter)||(songFilter==='未設定熟練度'&&!s.level))&&(whoF==='全部'||(whoF==='未分類'?!s.who:s.who===whoF)));
-  let h=quizCont()+`<a class="panel visionEntry" href="scene/practice.html" style="text-decoration:none;color:inherit"><span class="eyebrow">PRACTICE</span><b>🎯 今天練什麼</b><span class="muted small">只練發聲、練一首歌，或讓我幫妳挑 →</span></a><section class="sec"><label class="f"><span class="label">搜尋歌名或原唱</span><input id="song-q" type="search" value="${esc(songQ)}" autocomplete="off"></label>
+  let h=sseg+quizCont()+`<a class="panel visionEntry" href="scene/practice.html" style="text-decoration:none;color:inherit"><span class="eyebrow">PRACTICE</span><b>🎯 今天練什麼</b><span class="muted small">只練發聲、練一首歌，或讓我幫妳挑 →</span></a><section class="sec"><label class="f"><span class="label">搜尋歌名或原唱</span><input id="song-q" type="search" value="${esc(songQ)}" autocomplete="off"></label>
     <div class="f" style="margin:4px 0 0"><span class="label">哪一個我在唱</span><div class="chips">${['全部',...WHO.map(w=>w[0]),'未分類'].map(g=>`<button class="chip ${g===whoF?'accent':''}" data-who-f="${esc(g)}">${esc(g)}</button>`).join('')}</div></div>
     <div class="f" style="margin:4px 0 0"><span class="label">場合</span><div class="chips">${['全部',...SONG_GROUPS].map(g=>`<button class="chip ${g===songFilter?'accent':''}" data-song-f="${esc(g)}">${esc(g)}</button>`).join('')}</div></div></section>`;
   h+=`<section class="sec"><div class="sec-head"><h2>情境圖</h2><a class="link" href="scene/learn.html?v=17">學歌地圖 ↗</a></div><ul class="list">${SCENES.map(x=>{const k=x.href.split('#')[1],m=pgAll()[k]||{},cnt=L=>L.filter(([id])=>m[id]).length,nl=PGN.filter(([id])=>natDays(m,id).length).length,ch=(L,lb)=>{const n=L===PGN?nl:cnt(L);return `<span class="chip ${n===L.length?'ok':n?'warn':''}">${lb} ${n}/${L.length}</span>`},row=(L,lb)=>`<div class="chips pgrow"><span class="pgl">${lb}</span>${L.map(([id,t])=>`<button class="chip ${m[id]?'ok':''}" data-pg="${esc(k)}" data-pgs="${id}">${m[id]?'✓ ':''}${t}</button>`).join('')}</div>`;return `<li><a class="row" href="${esc(x.href)}" style="text-decoration:none;color:inherit"><div class="main"><div class="title">${esc(x.title)} ${ch(PGN,'自然')} ${ch(PG,'場合')}</div><div class="sub">${esc(x.tl)}</div></div><span class="link">打開 ↗</span></a><div class="chips pgrow"><span class="pgl">自然</span>${PGN.map(([id,t])=>{const n=natDays(m,id).length;return `<button class="chip nat lv${natLv(n)}" data-nat="${esc(k)}" data-pgs="${id}">${t}${n?` ${n}`:''}</button>`}).join('')}</div>${row(PG,'場合')}</li>`}).join('')}</ul></section>`;
@@ -1469,6 +1484,70 @@ function songSheet(id){
     put('songs',id||uid('s'),{...s,title,artist:$('#s-artist').value.trim(),key:$('#s-key').value.trim(),tempo:g('s-tempo'),who:g('s-who'),groups:[...document.querySelectorAll('input[name=s-group]:checked')].map(x=>x.value),level:g('s-level'),length:$('#s-len').value.trim(),moises:$('#s-moises').value.trim(),lyrics:$('#s-lyrics').value.trim(),note:$('#s-note').value.trim(),ts:s.ts||Date.now()});return true},
   id?{onDelete:()=>del('songs',id)}:{});
 }
+
+/* ---------- 歌單 › 排歌板（12/31：表格 2×3、分類 3 格、倉庫；手指長按拖曳，或點一下再點格子） ---------- */
+let songSeg='list';
+const SB_DEF=[['後來'],['大大的擁抱'],['盛夏的果實'],['達爾文'],['小手拉大手'],['惡作劇'],['知足','+2'],['壞天氣'],['記得'],['我是一隻魚'],['小幸運'],['日不落'],['我只在乎你'],['至少還有你'],['當你'],['仰望'],['最重要的決定','-1'],['膽小鬼'],['夏天'],['重新認識我','-1'],['春泥','+3'],['六十億分之一','+3'],['逆光'],['我'],['是我不夠好'],['無言以對']];
+const SB_KC=['#E0A33A','#3FA7A0','#9B7BD4'];
+function sbData(){const b=S.meta.board||{};return {rows:b.rows||['第一輪','第二輪','第三輪'],goal:b.goal||[7,12,18],cols:b.cols||['',''],cats:b.cats||['','',''],songs:b.songs||SB_DEF.map(([t,n],i)=>({id:'b'+i,t,n:n||''})),at:b.at||{},cat:b.cat||{}}}
+function sbSave(b){put('meta','board',b)}
+function vBoard(){
+  const b=sbData(),sel=window.sbSel||'';
+  const chip=(s,from)=>{const ks=(b.cat[s.id]||[]);return `<button class="sbt${sel===s.id+'|'+from?' on':''}" data-sb="${esc(s.id)}" data-from="${from}">${esc(s.t)}${s.n?`<small>${esc(s.n)}</small>`:''}${from[0]!=='k'&&ks.length?`<i>${ks.map(k=>`<b style="background:${SB_KC[k]}"></b>`).join('')}</i>`:''}</button>`};
+  const inG=g=>b.songs.filter(s=>b.at[s.id]===g);
+  let cum=0;
+  let h=`<p class="small muted" style="margin:0 0 10px">長按歌名拖到格子；或點一下歌名，再點要放的格子。點標題可以改名字。</p><section class="sec"><div class="sec-head"><h2>表格</h2></div><div class="sbg"><div></div>${b.cols.map((c,i)=>`<button class="sbn col" data-sbn="c${i}">${c?esc(c):'<span class="muted">點我命名</span>'}</button>`).join('')}`;
+  b.rows.forEach((r,ri)=>{const n=inG('g'+ri*2).length+inG('g'+(ri*2+1)).length;cum+=n;
+    h+=`<button class="sbn row" data-sbn="r${ri}">${esc(r)}<small>${cum}／${b.goal[ri]} 首</small></button>`+[0,1].map(ci=>{const g='g'+(ri*2+ci);return `<div class="sbz" data-drop="${g}">${inG(g).map(s=>chip(s,g)).join('')}</div>`}).join('')});
+  h+=`</div></section><section class="sec"><div class="sec-head"><h2>分類</h2><span class="small muted">同一首可以同時在表格和分類裡</span></div><div class="sbk">${b.cats.map((c,k)=>`<div class="sbz kz" data-drop="k${k}" style="--kc:${SB_KC[k]}"><button class="sbn" data-sbn="k${k}">${c?esc(c):'<span class="muted">分類 '+(k+1)+'</span>'}</button>${b.songs.filter(s=>(b.cat[s.id]||[]).includes(k)).map(s=>chip(s,'k'+k)).join('')}</div>`).join('')}</div></section>`;
+  const w=b.songs.filter(s=>!b.at[s.id]);
+  h+=`<section class="sec"><div class="sec-head"><h2>倉庫 <span class="small muted" style="font-weight:400">${w.length} 首</span></h2><button class="btn sm" data-sbadd="1">＋ 加歌</button></div><div class="sbz wz" data-drop="w">${w.map(s=>chip(s,'w')).join('')||'<span class="small muted">全部排進去了</span>'}</div></section>`;
+  return h;
+}
+function sbMove(id,from,to){
+  const b=sbData();if(!b.songs.some(s=>s.id===id))return;
+  const ks=new Set(b.cat[id]||[]);
+  if(to[0]==='k'){if(from[0]==='k')ks.delete(+from[1]);ks.add(+to[1])}
+  else{if(from[0]==='k'&&to==='w'){ks.delete(+from[1])}else{if(to==='w')delete b.at[id];else b.at[id]=to}}
+  if(ks.size)b.cat[id]=[...ks].sort();else delete b.cat[id];
+  window.sbSel='';sbSave(b);
+}
+function sbName(k){const b=sbData(),t=k[0],i=+k.slice(1),arr=t==='c'?b.cols:t==='r'?b.rows:b.cats;
+  openSheet(t==='c'?'欄位名稱':t==='r'?'這一列':'分類名稱',`<label class="f"><span>名稱</span><input id="sb-n" value="${esc(arr[i])}"></label>${t==='r'?`<label class="f"><span>累計目標（首）</span><input id="sb-g" inputmode="numeric" value="${b.goal[i]}"></label>`:''}`,
+  ()=>{arr[i]=$('#sb-n').value.trim();if(t==='r'){const g=parseInt($('#sb-g').value);if(g)b.goal[i]=g}sbSave(b);return true})}
+function sbSong(id){const b=sbData(),s=b.songs.find(x=>x.id===id)||{t:'',n:''};
+  openSheet(id?'編輯歌':'加一首歌',`<label class="f"><span>歌名</span><input id="sb-t" value="${esc(s.t)}"></label><label class="f"><span>Key（可空白）</span><input id="sb-k" value="${esc(s.n)}" placeholder="例：+2、-1"></label>`,
+  ()=>{const t=$('#sb-t').value.trim();if(!t){toast('請填歌名');return false}if(id){s.t=t;s.n=$('#sb-k').value.trim()}else b.songs.push({id:'b'+Date.now().toString(36),t,n:$('#sb-k').value.trim()});sbSave(b);return true},
+  id?{onDelete:()=>{b.songs=b.songs.filter(x=>x.id!==id);delete b.at[id];delete b.cat[id];window.sbSel='';sbSave(b)}}:{})}
+document.addEventListener('click',e=>{
+  if(Date.now()-(window.sbDragT||0)<450&&e.target.closest('.sbt,.sbz')){e.preventDefault();e.stopPropagation();return}
+  const sg=e.target.closest('[data-songseg]');if(sg){e.preventDefault();e.stopPropagation();songSeg=sg.dataset.songseg;window.sbSel='';render();scrollTo(0,0);return}
+  const n=e.target.closest('[data-sbn]');if(n&&!(window.sbSel&&n.closest('.sbz'))){e.preventDefault();e.stopPropagation();sbName(n.dataset.sbn);return}
+  if(e.target.closest('[data-sbadd]')){e.preventDefault();e.stopPropagation();sbSong('');return}
+  const c=e.target.closest('.sbt');
+  if(c){e.preventDefault();e.stopPropagation();const k=c.dataset.sb+'|'+c.dataset.from;
+    if(window.sbSel===k){sbSong(c.dataset.sb);window.sbSel='';return}   // 再點一次＝編輯
+    if(window.sbSel&&window.sbSel.split('|')[1]!==c.dataset.from){const [id,from]=window.sbSel.split('|');sbMove(id,from,c.closest('.sbz').dataset.drop);return}
+    window.sbSel=k;render();return}
+  const z=e.target.closest('.sbz');
+  if(z&&window.sbSel){e.preventDefault();e.stopPropagation();const [id,from]=window.sbSel.split('|');sbMove(id,from,z.dataset.drop)}
+},true);
+(()=>{let st=null;
+  const zoneAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest('.sbz')};
+  const hi=z=>{document.querySelectorAll('.sbz.hov').forEach(x=>x!==z&&x.classList.remove('hov'));if(z)z.classList.add('hov')};
+  const begin=()=>{const r=st.el.getBoundingClientRect(),g=st.el.cloneNode(true);g.className='sbt sbghost';g.style.width=r.width+'px';document.body.appendChild(g);st.g=g;st.dx=st.x-r.left;st.dy=st.y-r.top;st.el.classList.add('dragging');st.on=true;if(navigator.vibrate)try{navigator.vibrate(10)}catch(e){}place(st.x,st.y)};
+  const place=(x,y)=>{st.g.style.transform=`translate(${x-st.dx}px,${y-st.dy}px)`;hi(zoneAt(x,y));if(y<70)scrollBy(0,-12);else if(y>innerHeight-70)scrollBy(0,12)};
+  const end=(x,y)=>{if(!st)return;clearTimeout(st.t);if(st.on){const z=zoneAt(x,y);st.g.remove();st.el.classList.remove('dragging');hi(null);window.sbDragT=Date.now();if(z&&z.dataset.drop!==st.from)sbMove(st.id,st.from,z.dataset.drop)}st=null};
+  const start=(el,x,y,touch)=>{st={el,id:el.dataset.sb,from:el.dataset.from,x,y,on:false};if(touch)st.t=setTimeout(()=>st&&begin(),280)};
+  document.addEventListener('touchstart',e=>{const el=e.target.closest('.sbt');if(!el||e.touches.length>1)return;const t=e.touches[0];start(el,t.clientX,t.clientY,1)},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0];if(st.on){e.preventDefault();st.lx=t.clientX;st.ly=t.clientY;place(t.clientX,t.clientY)}else if(Math.hypot(t.clientX-st.x,t.clientY-st.y)>8){clearTimeout(st.t);st=null}},{passive:false});
+  document.addEventListener('touchend',e=>{if(!st)return;const t=e.changedTouches[0];end(t.clientX,t.clientY)});
+  document.addEventListener('touchcancel',()=>{if(st){clearTimeout(st.t);if(st.on){st.g.remove();st.el.classList.remove('dragging');hi(null)}st=null}});
+  document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;const el=e.target.closest('.sbt');if(el)start(el,e.clientX,e.clientY,0)});
+  document.addEventListener('pointermove',e=>{if(!st||e.pointerType!=='mouse')return;if(!st.on&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>5)begin();if(st.on)place(e.clientX,e.clientY)});
+  document.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')end(e.clientX,e.clientY)});
+  document.addEventListener('contextmenu',e=>{if(e.target.closest('.sbt'))e.preventDefault()});
+})();
 
 /* ---------- 設備與清單 ---------- */
 function vGear(){
